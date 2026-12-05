@@ -83,6 +83,24 @@ async function flashFixtures(): Promise<void> {
 
   // Audio stream delayed 200 ms in the container; its content is trimmed by the same 200 ms,
   // so a player that honours start times stays in sync and one that ignores them drifts.
+  // Trim to a separate file first, then mux with stream copy: re-encoding while muxing would
+  // let ffmpeg normalise the offset away.
+  const trimmed = at("flash-offset-audio.m4a");
+  await run("ffmpeg", [
+    "-y",
+    "-v",
+    "error",
+    "-ss",
+    "0.2",
+    "-i",
+    at("flash-30.mp4"),
+    "-vn",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    trimmed,
+  ]);
   await run("ffmpeg", [
     "-y",
     "-v",
@@ -91,20 +109,17 @@ async function flashFixtures(): Promise<void> {
     at("flash-30.mp4"),
     "-itsoffset",
     "0.2",
-    "-ss",
-    "0.2",
     "-i",
-    at("flash-30.mp4"),
+    trimmed,
     "-map",
     "0:v",
     "-map",
     "1:a",
-    "-c:v",
+    "-c",
     "copy",
-    "-c:a",
-    "aac",
     at("flash-offset.mov"),
   ]);
+  rmSync(trimmed);
 }
 
 async function subjectFixtures(): Promise<void> {

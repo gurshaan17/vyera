@@ -12,10 +12,11 @@
     "render": "node render/run.ts",
     "matting": "node matting/run.ts",
     "transcription": "node transcription/run.ts",
-    "av-sync": "node av-sync/run.ts",
+    "av-sync": "pnpm -w build && node av-sync/run.ts",
     "licences": "node licences/run.ts"
   },
   "dependencies": {
+    "@vyera/core": "workspace:*",
     "onnxruntime-node": "^1.31.1",
     "puppeteer-core": "^26.0.0"
   }
