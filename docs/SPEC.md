@@ -507,7 +507,7 @@ same source as the engine and never drift. It ships in stages alongside the engi
 
 | Milestone | Website deliverable                                                                                                                                                                                                                                                                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M0        | One-page site: what Vyera is, the principles (free, local, open, agent-native), roadmap status, links to GitHub and the spec. Auto-deployed from `main`.                                                                                                                                                                                       |
+| M0        | One-page site: what Vyera is, the principles (free, local, open, agent-native), roadmap status, links to GitHub and the spec. Deployed on Vercel.                                                                                                                                                                                              |
 | M1        | Full landing page: before/after demo video, quick start, supported AI apps, comparison table (§3), privacy statement (§13). Serves the installer (`/install` as agent-readable instructions, `/install.sh`, `/install.ps1`) with checksums. Docs: quick start, CLI reference, MCP tool reference, troubleshooting (`doctor` output explained). |
 | M2        | Skill and theme authoring guide; schema reference generated from `@vyera/schema`; changelog generated from releases; `vyera preview` documentation.                                                                                                                                                                                            |
 | M3        | Skill gallery generated from the skill index: one page per skill with before/after clips, themes, needs, input kinds, licences and the `vyera add` command. Contributor showcase.                                                                                                                                                              |
@@ -538,19 +538,19 @@ Website rules:
 
 ## 16. Decisions
 
-| Question       | Decision                                                                                                                    |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Language       | TypeScript on Node ≥ 20; standalone binary via Node SEA / Bun compile.                                                      |
-| Repo           | pnpm monorepo: `packages/{schema,core,cli,mcp}`, `website/`, `skills/*`, `docs/`, `examples/`.                              |
-| Licence        | Apache-2.0 (code). Assets: OFL / CC0 / CC-BY / permissive only, recorded per manifest.                                      |
-| MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).                                        |
-| Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.                                         |
-| Skill index    | A GitHub repo with `index.json`; static gallery later.                                                                      |
-| Renderer       | Decided by M0 spike, restricted to OSI licences.                                                                            |
-| MCP            | Official TypeScript MCP SDK, stdio transport.                                                                               |
-| Transcription  | whisper.cpp, word timestamps, model fetched on demand.                                                                      |
-| Matting        | Robust Video Matting via ONNX Runtime; lighter segmentation fallback.                                                       |
-| Website        | Astro (MIT) static site in `website/`, deployed to GitHub Pages or Cloudflare Pages at vyera.dev (domain to be registered). |
+| Question       | Decision                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| Language       | TypeScript on Node ≥ 20; standalone binary via Node SEA / Bun compile.                            |
+| Repo           | pnpm monorepo: `packages/{schema,core,cli,mcp}`, `website/`, `skills/*`, `docs/`, `examples/`.    |
+| Licence        | Apache-2.0 (code). Assets: OFL / CC0 / CC-BY / permissive only, recorded per manifest.            |
+| MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).              |
+| Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.               |
+| Skill index    | A GitHub repo with `index.json`; static gallery later.                                            |
+| Renderer       | Decided by M0 spike, restricted to OSI licences.                                                  |
+| MCP            | Official TypeScript MCP SDK, stdio transport.                                                     |
+| Transcription  | whisper.cpp, word timestamps, model fetched on demand.                                            |
+| Matting        | Robust Video Matting via ONNX Runtime; lighter segmentation fallback.                             |
+| Website        | Astro (MIT) static site in `website/`, deployed on Vercel at vyera.dev (domain to be registered). |
 
 ## 17. Risks and mitigations
 
