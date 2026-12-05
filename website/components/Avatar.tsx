@@ -18,6 +18,8 @@ function shade(hex: string, amount: number): string {
 interface Props {
   creator: Creator;
   talking?: boolean;
+  /** Drop the card and backdrop, leaving just the subject (as Vyera's cut-out does). */
+  cutout?: boolean;
   className?: string;
 }
 
@@ -25,7 +27,7 @@ interface Props {
  * A clay-style portrait card for a talking-head creator. Everything is drawn in SVG on a
  * 120×150 canvas, so the card scales cleanly at any size.
  */
-export function Avatar({ creator: c, talking = false, className }: Props) {
+export function Avatar({ creator: c, talking = false, cutout = false, className }: Props) {
   const uid = useId().replace(/:/g, "");
   const id = (name: string) => `${name}-${uid}`;
   const has = (a: string) => c.accessories?.includes(a as never) ?? false;
@@ -36,9 +38,13 @@ export function Avatar({ creator: c, talking = false, className }: Props) {
 
   return (
     <div
-      className={[styles.card, className].filter(Boolean).join(" ")}
+      className={[styles.card, cutout && styles.cutout, className].filter(Boolean).join(" ")}
       data-talking={talking || undefined}
-      style={{ background: `linear-gradient(180deg, ${c.backdrop[0]}, ${c.backdrop[1]})` }}
+      style={
+        cutout
+          ? undefined
+          : { background: `linear-gradient(180deg, ${c.backdrop[0]}, ${c.backdrop[1]})` }
+      }
     >
       <svg
         viewBox="0 0 120 150"
@@ -68,7 +74,7 @@ export function Avatar({ creator: c, talking = false, className }: Props) {
         </defs>
 
         {/* soft studio light behind the subject */}
-        <ellipse cx="60" cy="58" rx="54" ry="48" fill="#fff" opacity="0.18" />
+        {!cutout && <ellipse cx="60" cy="58" rx="54" ry="48" fill="#fff" opacity="0.18" />}
 
         {/* hair that falls behind the shoulders */}
         {hairBack && (

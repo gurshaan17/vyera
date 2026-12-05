@@ -205,11 +205,6 @@
   pointer-events: auto;
 }
 
-.stage[data-scattered] .copy > *,
-.stage[data-scattered] .works {
-  pointer-events: none;
-}
-
 .stage[data-scattered] .caption {
   display: none;
 }
@@ -287,6 +282,11 @@
 .works b {
   color: var(--text);
   font-weight: 500;
+}
+
+.stage[data-scattered] .copy > *,
+.stage[data-scattered] .works {
+  pointer-events: none;
 }
 
 @media (max-width: 700px) {

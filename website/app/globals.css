@@ -189,3 +189,34 @@ pre {
     scroll-behavior: auto;
   }
 }
+
+/* Scroll reveal (see components/Reveal.tsx). Content stays visible without JS. */
+.reveal {
+  transition:
+    opacity 0.9s var(--ease-out),
+    translate 1.1s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+
+.reveal:not([data-visible]) {
+  opacity: 0;
+  translate: 0 28px;
+}
+
+@media (scripting: none) {
+  .reveal:not([data-visible]) {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    transition: none;
+  }
+
+  .reveal:not([data-visible]) {
+    opacity: 1;
+    translate: none;
+  }
+}
