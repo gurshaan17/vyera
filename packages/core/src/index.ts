@@ -1,0 +1,8 @@
+/**
+ * @vyera/core — the Vyera engine library.
+ *
+ * Three layers (spec §6.2): analysis → edit → render. CLI and MCP are thin adapters over
+ * this package; no business logic lives anywhere else.
+ */
+export { type CheckStatus, type DoctorCheck, type DoctorReport, doctor } from "./doctor/index.js";
+export { ENGINE_VERSION, SCHEMA_VERSION } from "./version.js";

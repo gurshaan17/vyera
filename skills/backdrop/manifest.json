@@ -1,0 +1,14 @@
+{
+  "name": "backdrop",
+  "version": "0.0.0",
+  "engine": ">=0.0 <0.3",
+  "description": "One oversized word behind the speaker on each key phrase, with tight captions.",
+  "inputs": ["talking-head"],
+  "needs": ["words", "silence", "matte"],
+  "themes": [],
+  "defaultTheme": null,
+  "extends": "base",
+  "permissions": { "network": false },
+  "license": "Apache-2.0",
+  "assetLicenses": []
+}

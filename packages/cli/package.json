@@ -1,0 +1,33 @@
+{
+  "name": "vyera",
+  "version": "0.0.0",
+  "description": "Vyera command-line interface.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gurshaan17/vyera.git",
+    "directory": "packages/cli"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "vyera": "./dist/index.js"
+  },
+  "dependencies": {
+    "@vyera/core": "workspace:*",
+    "@vyera/schema": "workspace:*"
+  }
+}

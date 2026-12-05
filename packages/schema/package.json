@@ -1,0 +1,29 @@
+{
+  "name": "@vyera/schema",
+  "version": "0.0.0",
+  "description": "Vyera project schema: the contract between all Vyera packages.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gurshaan17/vyera.git",
+    "directory": "packages/schema"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
