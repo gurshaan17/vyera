@@ -13,7 +13,9 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "clean": "tsc -b --clean",
-    "vyera": "node packages/cli/dist/index.js"
+    "vyera": "node packages/cli/dist/index.js",
+    "site:dev": "pnpm --filter @vyera/website dev",
+    "site:build": "pnpm --filter @vyera/website build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

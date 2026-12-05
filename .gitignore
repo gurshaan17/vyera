@@ -11,3 +11,6 @@ coverage/
 *.vyera/
 examples/**/*.mp4
 !examples/fixtures/**/*.mp4
+
+# website
+website/.astro/

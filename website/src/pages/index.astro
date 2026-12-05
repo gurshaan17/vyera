@@ -1,0 +1,459 @@
+---
+import Base from "../layouts/Base.astro";
+
+const repo = "https://github.com/gurshaan17/vyera";
+const spec = `${repo}/blob/main/docs/SPEC.md`;
+
+const principles = [
+  {
+    title: "Free, for real",
+    body: "Apache-2.0 engine. Every skill is free. No account, no credits, no licence server.",
+  },
+  {
+    title: "Stays on your machine",
+    body: "Footage, transcripts and renders never leave your computer. After setup it works offline.",
+  },
+  {
+    title: "Built for agents",
+    body: "Works with Claude Code, Claude Desktop, Codex or any MCP client. Your agent reads a compact transcript and one contact sheet, not the video.",
+  },
+  {
+    title: "Open all the way down",
+    body: "Every edit is a readable JSON project. Inspect it, version it, change it by hand or from other tools.",
+  },
+];
+
+const steps = [
+  {
+    n: "1",
+    title: "Install once",
+    code: "npx vyera init",
+    body: "Sets up the engine, connects it to your AI apps and checks your machine.",
+  },
+  {
+    n: "2",
+    title: "Hand over a clip",
+    code: "/backdrop ~/Desktop/take1.mov",
+    body: "Your agent cuts the dead air, picks the words that matter, then builds captions, motion and sound.",
+  },
+  {
+    n: "3",
+    title: "Talk to revise",
+    code: "“make that word orange”",
+    body: "Every change is a new revision. Ask for a different look and the cuts stay as they are.",
+  },
+];
+
+const roadmap = [
+  {
+    id: "M0",
+    title: "Spikes",
+    detail: "Rendering, matting and transcription measured against targets",
+    status: "now",
+  },
+  {
+    id: "M1",
+    title: "MVP",
+    detail: "Engine, CLI, MCP server, the backdrop skill, installer",
+    status: "next",
+  },
+  {
+    id: "M2",
+    title: "Skill platform",
+    detail: "vyera add, authoring guide, themes, brand kit, preview",
+    status: "later",
+  },
+  {
+    id: "M3",
+    title: "Skill library",
+    detail: "About nine first-party skills, a licensed sound library, the gallery",
+    status: "later",
+  },
+  {
+    id: "M4",
+    title: "Style learning",
+    detail: "Turn your own references into a theme; script-to-film",
+    status: "later",
+  },
+] as const;
+
+const statusLabel = { now: "In progress", next: "Up next", later: "Planned" } as const;
+---
+
+<Base
+  title="Vyera: open-source video editing for AI agents"
+  description="Vyera is a free, local-first engine that lets your AI agent turn raw talking-head clips into finished vertical shorts with cuts, captions, motion and sound."
+>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href={import.meta.env.BASE_URL} aria-label="Vyera home">
+        <span class="logo-mark" aria-hidden="true">V</span> Vyera
+      </a>
+      <nav aria-label="Primary">
+        <a href="#how">How it works</a>
+        <a href="#skills">Skills</a>
+        <a href="#roadmap">Roadmap</a>
+        <a href={repo}>GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="hero container">
+      <p class="eyebrow">Open source · Local-first · Pre-alpha</p>
+      <h1>Your agent is the editor.<br /><span>Vyera does the video work.</span></h1>
+      <p class="hero-lead">
+        A free, open engine that lets your AI agent turn a raw talking-head clip into a finished
+        vertical short, with tight cuts, word-timed captions, motion graphics, sound and camera
+        moves, all made on your own computer.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href={repo}>Star on GitHub</a>
+        <a class="btn btn-ghost" href={spec}>Read the spec</a>
+      </div>
+      <p class="hero-note">
+        Vyera is in early development. Watch the repository to follow along.
+      </p>
+    </div>
+
+    <section id="how">
+      <div class="container">
+        <p class="eyebrow">How it works</p>
+        <h2 class="section-title">Three steps, no timeline.</h2>
+        <p class="section-lead">
+          Your agent makes the decisions and Vyera does the heavy lifting: transcription, subject
+          cut-out, rendering and the audio mix, all on your machine.
+        </p>
+        <ol class="steps">
+          {
+            steps.map((s) => (
+              <li class="card step">
+                <span class="step-n" aria-hidden="true">{s.n}</span>
+                <h3>{s.title}</h3>
+                <code class="step-code">{s.code}</code>
+                <p>{s.body}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section id="principles">
+      <div class="container">
+        <p class="eyebrow">Principles</p>
+        <h2 class="section-title">Made to be owned, not rented.</h2>
+        <div class="grid">
+          {
+            principles.map((p) => (
+              <article class="card">
+                <h3>{p.title}</h3>
+                <p>{p.body}</p>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section id="skills">
+      <div class="container split">
+        <div>
+          <p class="eyebrow">Skills & themes</p>
+          <h2 class="section-title">A new look is one file.</h2>
+          <p class="section-lead">
+            A <strong>skill</strong> is a folder holding a recipe your agent follows, plus web-style
+            templates. A <strong>theme</strong> is colours, type, motion and sound, and it can
+            extend another theme. Restyle any edit without re-cutting it, and share your look with
+            everyone.
+          </p>
+          <a class="btn btn-ghost" href={`${spec}#7-skills-and-themes`}>How skills work</a>
+        </div>
+        <pre class="code-card" aria-label="Example theme file"><code><span class="c">// themes/sunrise.json</span>
+{`{
+  "extends": "backdrop/ink",
+  "palette": {
+    "background": "#FFF4E8",
+    "word": "#1B1B1F",
+    "accent": "#FF6B3D"
+  },
+  "type": { "display": "Archivo Black" },
+  "motion": { "wordIn": "slam", "durationMs": 240 }
+}`}</code></pre>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <div class="container">
+        <p class="eyebrow">Under the hood</p>
+        <h2 class="section-title">Analyse once. Edit freely. Render exactly.</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Analysis</h3>
+            <p>Probe, word timings, silences, beats and the subject cut-out are worked out once, then cached.</p>
+          </article>
+          <article class="card">
+            <h3>Edit</h3>
+            <p>A project folder keeps cut decisions apart from the look, with a revision for every change.</p>
+          </article>
+          <article class="card">
+            <h3>Render</h3>
+            <p>Deterministic frames from stills to a contact sheet, a proxy or the final MP4, with captions and a cover frame.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="roadmap">
+      <div class="container">
+        <p class="eyebrow">Roadmap</p>
+        <h2 class="section-title">Where we are.</h2>
+        <ol class="roadmap">
+          {
+            roadmap.map((m) => (
+              <li class={`milestone is-${m.status}`}>
+                <span class="m-id">{m.id}</span>
+                <div>
+                  <h3>{m.title}</h3>
+                  <p>{m.detail}</p>
+                </div>
+                <span class="m-status">{statusLabel[m.status]}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section id="contribute">
+      <div class="container cta">
+        <h2 class="section-title">Build it with us.</h2>
+        <p class="section-lead">
+          Engine work, skills, themes, sound design and docs: every contribution is welcome. Start
+          with the spec and the open issues.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href={repo}>View on GitHub</a>
+          <a class="btn btn-ghost" href={`${repo}/blob/main/CONTRIBUTING.md`}>Contributing guide</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Vyera · Apache-2.0</span>
+      <span>This site uses no cookies or trackers.</span>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 1.1rem;
+  }
+  .logo-mark {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 800;
+  }
+  nav {
+    display: flex;
+    gap: 1.25rem;
+    font-size: 0.95rem;
+  }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  nav a:hover {
+    color: var(--text);
+  }
+  @media (max-width: 640px) {
+    nav a:not(:last-child) {
+      display: none;
+    }
+  }
+
+  .hero {
+    padding-block: clamp(4rem, 12vw, 8rem) clamp(3rem, 8vw, 5rem);
+  }
+  .hero h1 {
+    font-size: clamp(2.5rem, 7vw, 4.75rem);
+    font-weight: 800;
+    max-width: 16ch;
+  }
+  .hero h1 span {
+    color: var(--muted);
+  }
+  .hero-lead {
+    font-size: clamp(1.1rem, 2vw, 1.3rem);
+    color: var(--muted);
+    max-width: 60ch;
+    margin: 1.5rem 0 2rem;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .hero-note {
+    margin-top: 1.25rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  }
+  .step-n {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+  }
+  .step-code {
+    display: block;
+    margin: 0.25rem 0 0.75rem;
+    padding: 0.55rem 0.75rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .split {
+    display: grid;
+    gap: 2.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    align-items: center;
+  }
+  .code-card {
+    min-width: 0;
+    margin: 0;
+    padding: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+  .code-card .c {
+    color: var(--muted);
+  }
+
+  .roadmap {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .milestone {
+    display: grid;
+    grid-template-columns: 3.5rem 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .milestone h3 {
+    font-size: 1.05rem;
+  }
+  .milestone p {
+    margin: 0.2rem 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .m-id {
+    font-family: var(--font-mono);
+    color: var(--muted);
+  }
+  .m-status {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .is-now {
+    border-color: var(--accent);
+  }
+  .is-now .m-id,
+  .is-now .m-status {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  @media (max-width: 560px) {
+    .milestone {
+      grid-template-columns: 2.75rem 1fr;
+    }
+    .m-status {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+
+  .cta {
+    text-align: center;
+  }
+  .cta .section-lead {
+    margin-inline: auto;
+  }
+  .cta .hero-actions {
+    justify-content: center;
+  }
+
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding-block: 2rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+  }
+</style>

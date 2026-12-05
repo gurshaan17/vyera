@@ -59,6 +59,7 @@ packages/
 skills/
   base/     shared foundation skill that other skills extend
   backdrop/ MVP skill: an oversized word behind the speaker, plus captions
+website/    vyera.dev: Astro static site (pnpm site:dev)
 docs/       specification, spike reports, authoring guides
 examples/   fixture clips and expected outputs
 ```
