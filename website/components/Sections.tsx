@@ -131,7 +131,7 @@ export function Closing() {
             <a href={links.contributing}>Contribute</a>
             <a href={links.license}>Apache-2.0</a>
           </nav>
-          <span>No cookies. No trackers.</span>
+          <span>No cookies. No ad trackers.</span>
         </div>
         <p className={styles.wordmark} aria-hidden="true">
           vyera
