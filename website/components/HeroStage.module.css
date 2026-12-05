@@ -1,0 +1,326 @@
+/* Rotation of the ring, animatable because it is a registered <angle>. */
+@property --spin {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.section {
+  position: relative;
+  height: 340svh;
+}
+
+.anchor {
+  position: absolute;
+  top: 130svh;
+}
+
+.stage {
+  /* --s: 0 = ring, 1 = scattered; --t: statement reveal 0 → 1 (both from scroll).
+     --mx/--my: pointer, -1…1. */
+  --s: 0;
+  --t: 0;
+  --mx: 0;
+  --my: 0;
+  /* Ring geometry is derived from the room left under the header, so the ring never
+     slides under the nav or off the bottom, whatever the window size. */
+  --vh: max(100svh, 600px);
+  --avail: calc(var(--vh) - var(--header-h));
+  --cy: calc(var(--header-h) + var(--avail) / 2);
+  --card: clamp(50px, min(5vw, 8.4svh), 82px);
+  --ry: calc(var(--avail) / 2 - var(--card) * 0.75 - 18px);
+  --rx: min(calc(var(--ry) * 1.5), 40vw);
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  min-height: 600px;
+  overflow: hidden;
+  animation: spin 160s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    --spin: 360deg;
+  }
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+}
+
+.slot {
+  /* per-card scatter progress with a stagger, eased with smoothstep */
+  --q0: clamp(0, calc(var(--s) * 1.4 - var(--d)), 1);
+  --q: calc(var(--q0) * var(--q0) * (3 - 2 * var(--q0)));
+  --x: calc(
+    cos(calc(var(--a) + var(--spin))) *
+    var(--rx) *
+    (1 - var(--q)) +
+    var(--sx) *
+    1vw *
+    var(--q)
+  );
+  --y: calc(
+    sin(calc(var(--a) + var(--spin))) *
+    var(--ry) *
+    (1 - var(--q)) +
+    var(--sy) *
+    1vh *
+    var(--q)
+  );
+  position: absolute;
+  left: 50%;
+  top: var(--cy);
+  z-index: 1;
+  width: var(--card);
+  transform: translate(-50%, -50%)
+    translate(
+      calc(var(--x) + var(--mx) * var(--depth) * -14px),
+      calc(var(--y) + var(--my) * var(--depth) * -10px)
+    )
+    scale(calc(1 + (var(--ss) - 1) * var(--q)));
+  opacity: calc(1 + (var(--so) - 1) * var(--q));
+  will-change: transform;
+}
+
+.slot[data-active] {
+  z-index: 3;
+}
+
+.pop {
+  animation: pop 1.1s var(--ease-spring) both;
+  animation-delay: calc(var(--i) * 45ms + 150ms);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+.bob {
+  position: relative;
+  animation: bob var(--bob) ease-in-out infinite alternate;
+  animation-delay: var(--bob-delay);
+}
+
+@keyframes bob {
+  from {
+    transform: translateY(-5px) rotate(-1.2deg);
+  }
+  to {
+    transform: translateY(5px) rotate(1.2deg);
+  }
+}
+
+.hit {
+  transition: transform 0.5s var(--ease-spring);
+}
+
+.hit:hover,
+.slot[data-active] .hit {
+  transform: scale(1.12);
+}
+
+/* Word-timed caption under the speaking creator */
+.caption {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  width: max-content;
+  max-width: 220px;
+  margin: 0;
+  padding: 0.55rem 0.8rem 0.6rem;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.05),
+    0 12px 28px -12px rgb(0 0 0 / 0.3);
+  transform: translateX(-50%);
+  text-align: left;
+  animation: caption-in 0.45s var(--ease-out);
+}
+
+.caption::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--surface);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px) scale(0.92);
+  }
+}
+
+.who {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.line {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.word {
+  display: inline-block;
+  white-space: pre;
+  animation: word 0.4s var(--ease-spring) both;
+}
+
+@keyframes word {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.85);
+  }
+}
+
+/* Centre copy */
+.copy {
+  position: absolute;
+  left: 50%;
+  top: var(--cy);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(92vw, 640px);
+  text-align: center;
+  transform: translate(-50%, -50%) translateY(calc(var(--s) * -40px))
+    scale(calc(1 - var(--s) * 0.08));
+  opacity: clamp(0, calc(1 - var(--s) * 2.2), 1);
+  pointer-events: none;
+}
+
+.copy > * {
+  pointer-events: auto;
+}
+
+.stage[data-scattered] .caption {
+  display: none;
+}
+
+/* The statement: each word darkens as --t passes its position (--w). */
+.statement {
+  position: absolute;
+  left: 50%;
+  top: var(--cy);
+  z-index: 2;
+  width: min(88vw, 860px);
+  margin: 0;
+  font-size: clamp(1.35rem, 2.5vw, 2.3rem);
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+  text-align: center;
+  text-wrap: balance;
+  transform: translate(-50%, -50%) translateY(calc((1 - var(--s)) * 40px));
+  opacity: clamp(0, calc((var(--s) - 0.55) * 4), 1);
+  pointer-events: none;
+}
+
+.statement span {
+  opacity: clamp(0.13, calc((var(--t) * 1.15 - var(--w)) * 9), 1);
+}
+
+.title {
+  font-size: clamp(2.3rem, min(4.6vw, 8.2svh), 4.25rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  animation: rise 1.1s var(--ease-out) 0.1s both;
+}
+
+.lead {
+  max-width: 36ch;
+  margin: 1.1rem 0 1.5rem;
+  color: var(--muted);
+  font-size: clamp(0.95rem, 1.1vw, 1.05rem);
+  animation: rise 1.1s var(--ease-out) 0.22s both;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem;
+  animation: rise 1.1s var(--ease-out) 0.34s both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+.works {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 0.9rem;
+  margin: 1.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  animation: rise 1.1s var(--ease-out) 0.46s both;
+}
+
+.works b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.stage[data-scattered] .copy > * {
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .stage {
+    --card: 50px;
+    --rx: 44vw;
+  }
+
+  .lead {
+    max-width: 30ch;
+  }
+
+  .works {
+    max-width: 30ch;
+    font-size: 0.78rem;
+  }
+
+  .caption {
+    max-width: 170px;
+  }
+
+  /* cards that would land beside the statement get out of its way */
+  .slot[data-mid] {
+    opacity: calc(1 - var(--q));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .pop,
+  .bob,
+  .title,
+  .lead,
+  .actions,
+  .works {
+    animation: none;
+  }
+}
