@@ -5,4 +5,18 @@
  * this package; no business logic lives anywhere else.
  */
 export { type CheckStatus, type DoctorCheck, type DoctorReport, doctor } from "./doctor/index.js";
+export {
+  CutMap,
+  type FrameSpan,
+  frameToMs,
+  frameToSeconds,
+  msToFrame,
+  msToFrameCeil,
+  normaliseKeeps,
+  removeTimelineSpan,
+  retimeWords,
+  secondsToFrame,
+  type TimelineWord,
+  wordSourceSpan,
+} from "./timeline/index.js";
 export { ENGINE_VERSION, SCHEMA_VERSION } from "./version.js";

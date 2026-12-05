@@ -16,3 +16,7 @@ examples/**/*.mp4
 website/.next/
 website/next-env.d.ts
 .vercel
+
+# spike fixtures, models and outputs (regenerate with `pnpm --filter @vyera/spikes fixtures`)
+spikes/.fixtures/
+spikes/.out/

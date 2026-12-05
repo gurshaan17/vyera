@@ -1,0 +1,23 @@
+{
+  "name": "@vyera/spikes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Milestone 0 spikes. Throwaway measurement code; results live in docs/spikes/.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "fixtures": "node fixtures/make.ts",
+    "download": "fixtures/download.sh",
+    "typecheck": "tsc -p .",
+    "render": "node render/run.ts",
+    "matting": "node matting/run.ts",
+    "transcription": "node transcription/run.ts",
+    "av-sync": "pnpm -w build && node av-sync/run.ts",
+    "licences": "node licences/run.ts"
+  },
+  "dependencies": {
+    "@vyera/core": "workspace:*",
+    "onnxruntime-node": "^1.31.1",
+    "puppeteer-core": "^26.0.0"
+  }
+}

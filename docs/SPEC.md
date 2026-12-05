@@ -546,10 +546,13 @@ Website rules:
 | MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).           |
 | Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.            |
 | Skill index    | A GitHub repo with `index.json`; static gallery later.                                         |
-| Renderer       | Decided by M0 spike, restricted to OSI licences.                                               |
+| Renderer       | Custom Chromium pipeline via puppeteer-core; OSI-only npm tree (M0: render-pipeline.md).       |
 | MCP            | Official TypeScript MCP SDK, stdio transport.                                                  |
-| Transcription  | whisper.cpp, word timestamps, model fetched on demand.                                         |
-| Matting        | Robust Video Matting via ONNX Runtime; lighter segmentation fallback.                          |
+| Transcription  | whisper.cpp `base.en`; word bounds from DTW token times; fetched on demand (M0).               |
+| Matting        | RVM via ONNX Runtime on CPU; GPL-3.0, so never bundled. Permissive fallback: open (M0).        |
+| Timeline       | Keep ranges in integer source frames; words in integer ms (M0: cut-retime.md).                 |
+| Normalise      | `fps` filter for CFR; audio aligned to video time 0 in the same call (M0: av-sync.md).         |
+| Binaries       | Chromium and ffmpeg found or fetched by `runtime`, not vendored; builds chosen in M1.          |
 | Website        | Next.js (MIT) site in `website/`, deployed on Vercel at vyera.dev (domain to be registered).   |
 
 ## 17. Risks and mitigations
@@ -597,6 +600,7 @@ Website rules:
 
 1. Monorepo per §16; README with the §5.2 quick start. ✅ (scaffold)
 2. Milestone 0 first; record results against the §14 targets in `docs/spikes/` and update §16.
+   ✅ (recorded on an Apple M2; M1 Air and 4-core Windows runs still to do)
 3. Write `packages/schema` before engine modules; it is the contract.
 4. Keep MCP and CLI thin; all logic in `packages/core`.
 5. Build `base` + `backdrop` end to end before any other skill; then extract the authoring guide.

@@ -32,3 +32,5 @@ export function isSupportedSchemaVersion(value: string, current: string = SCHEMA
   if (c.major === 0) return v.minor === c.minor;
   return v.minor <= c.minor;
 }
+
+export { Cuts, Fps, Frame, KeepRange, Timebase, Word } from "./timebase.js";
