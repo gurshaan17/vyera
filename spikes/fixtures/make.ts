@@ -11,7 +11,8 @@
  *   subject.mp4       30 s, 1080×1920, 30 fps stand-in "speaker" (test pattern + tone).
  *   matte.mkv         30 s gray alpha for subject.mp4: a moving rounded block. Lossless FFV1.
  *   speech-*.wav      ~45 s of TTS speech built word by word, with exact word boundaries in
- *   speech-*.json     the matching JSON (the ground truth for the transcription spike).
+ *   speech-*.json     the matching JSON (the ground truth for the transcription spike). Each
+ *                     voice also gets a `-tight` variant with the words butted together.
  */
 import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -171,14 +172,10 @@ const PASSAGE = `Most people never edit their videos because the tools feel slow
 const RATE = 48000;
 const THRESHOLD = 10 ** (-40 / 20); // -40 dBFS
 
-async function speechFixture(voice: string, slug: string, seed: number): Promise<void> {
-  const rand = prng(seed);
+/** Synthesise each word of the passage on its own and trim it to the -40 dBFS edges. */
+async function synthWords(voice: string, slug: string): Promise<Float32Array[]> {
   const tmp = ensureDir(path.join(FIXTURES, "tmp"));
-  const chunks: Float32Array[] = [];
-  const truth: { text: string; start: number; end: number }[] = [];
-  let cursor = Math.round(0.3 * RATE);
-  chunks.push(new Float32Array(cursor));
-
+  const words: Float32Array[] = [];
   for (const [i, raw] of PASSAGE.entries()) {
     const file = path.join(tmp, `${slug}-${i}.aiff`);
     await run("say", ["-v", voice, "-o", file, raw.replace(/[.,]/g, "")]);
@@ -187,7 +184,24 @@ async function speechFixture(voice: string, slug: string, seed: number): Promise
     let last = pcm.length - 1;
     while (first < pcm.length && Math.abs(pcm[first] as number) < THRESHOLD) first++;
     while (last > first && Math.abs(pcm[last] as number) < THRESHOLD) last--;
-    const word = pcm.subarray(first, last + 1);
+    words.push(pcm.slice(first, last + 1));
+  }
+  return words;
+}
+
+/** Lay the words out with the given gaps (seconds) and write the WAV plus its ground truth. */
+async function assemble(
+  voice: string,
+  name: string,
+  words: Float32Array[],
+  gap: (raw: string) => number,
+): Promise<void> {
+  const chunks: Float32Array[] = [];
+  const truth: { text: string; start: number; end: number }[] = [];
+  let cursor = Math.round(0.3 * RATE);
+  chunks.push(new Float32Array(cursor));
+  for (const [i, raw] of PASSAGE.entries()) {
+    const word = words[i] as Float32Array;
     truth.push({
       text: raw,
       start: Math.round((cursor / RATE) * 1000),
@@ -195,11 +209,9 @@ async function speechFixture(voice: string, slug: string, seed: number): Promise
     });
     chunks.push(word);
     cursor += word.length;
-    // Gaps between words: mostly tight like real speech, longer after punctuation.
-    const pause = /[.,]$/.test(raw) ? 0.25 + rand() * 0.25 : 0.02 + rand() * 0.12;
-    const gap = Math.round(pause * RATE);
-    chunks.push(new Float32Array(gap));
-    cursor += gap;
+    const g = Math.round(gap(raw) * RATE);
+    chunks.push(new Float32Array(g));
+    cursor += g;
   }
   chunks.push(new Float32Array(Math.round(0.5 * RATE)));
 
@@ -226,13 +238,27 @@ async function speechFixture(voice: string, slug: string, seed: number): Promise
       "-",
       "-c:a",
       "pcm_s16le",
-      at(`speech-${slug}.wav`),
+      at(`speech-${name}.wav`),
     ],
     { input: Buffer.from(all.buffer) },
   );
   writeFileSync(
-    at(`speech-${slug}.json`),
+    at(`speech-${name}.json`),
     `${JSON.stringify({ voice, durationMs: Math.round((total / RATE) * 1000), words: truth }, null, 2)}\n`,
+  );
+}
+
+async function speechFixture(voice: string, slug: string, seed: number): Promise<void> {
+  const words = await synthWords(voice, slug);
+  // Gapped: short pauses between words, longer after punctuation.
+  const r1 = prng(seed);
+  await assemble(voice, slug, words, (raw) =>
+    /[.,]$/.test(raw) ? 0.25 + r1() * 0.25 : 0.02 + r1() * 0.12,
+  );
+  // Tight: words butted together (0–10 ms) so there is no silence to snap to inside a phrase.
+  const r2 = prng(seed + 100);
+  await assemble(voice, `${slug}-tight`, words, (raw) =>
+    /[.,]$/.test(raw) ? 0.12 + r2() * 0.08 : r2() * 0.01,
   );
 }
 
