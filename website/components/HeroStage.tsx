@@ -13,16 +13,16 @@ import styles from "./HeroStage.module.css";
 const SCATTER: [number, number, number, number][] = [
   [-38, -30, 1.5, 1],
   [-15, -22, 0.95, 1],
-  [-1, -16, 0.6, 0.5],
+  [-4, -31, 0.6, 0.5],
   [14, -22, 1.05, 1],
   [31, -28, 1.45, 1],
-  [-35, 2, 1.2, 1],
+  [-39, 6, 1.15, 1],
   [40, -2, 1.35, 1],
   [-24, 24, 1, 1],
-  [-16, 18, 0.6, 0.5],
-  [-5, 23, 0.65, 0.55],
+  [-19, 24, 0.6, 0.5],
+  [-6, 25, 0.65, 0.55],
   [12, 26, 0.95, 1],
-  [25, 20, 1.15, 1],
+  [27, 27, 1.1, 1],
   [36, 31, 1.3, 1],
   [-39, 38, 1.4, 1],
   [-12, 39, 1.05, 1],
@@ -35,12 +35,47 @@ const SCATTER: [number, number, number, number][] = [
 
 const WORD_MS = 190;
 
+const STATEMENT =
+  "Vyera isn’t a timeline or a template. It’s an editing engine your agent drives: it cuts the dead air, times every caption to the word, lifts you off the background and mixes the sound. All on your own machine, free, and open all the way down.";
+
 export function HeroStage() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const hovering = useRef(false);
 
-  // Pointer parallax: ease --mx/--my towards the pointer on every frame.
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Scroll: --s takes the ring apart (0 → 1), then --t reveals the statement word by word.
+  useEffect(() => {
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    if (!section || !stage) return;
+    let frame = 0;
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const update = () => {
+      frame = 0;
+      const rect = section.getBoundingClientRect();
+      const range = rect.height - window.innerHeight;
+      const p = range > 0 ? clamp(-rect.top / range) : 0;
+      const s = clamp(p / 0.35);
+      stage.style.setProperty("--s", s.toFixed(4));
+      stage.style.setProperty("--t", clamp((p - 0.3) / 0.55).toFixed(4));
+      stage.toggleAttribute("data-scattered", s > 0.35);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // Pointer parallax: ease --mx/--my towards the pointer, idling once it settles.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -49,19 +84,19 @@ export function HeroStage() {
     let x = 0;
     let y = 0;
     let frame = 0;
-    const onMove = (e: PointerEvent) => {
-      tx = (e.clientX / window.innerWidth) * 2 - 1;
-      ty = (e.clientY / window.innerHeight) * 2 - 1;
-    };
     const tick = () => {
       x += (tx - x) * 0.06;
       y += (ty - y) * 0.06;
       stage.style.setProperty("--mx", x.toFixed(4));
       stage.style.setProperty("--my", y.toFixed(4));
-      frame = requestAnimationFrame(tick);
+      frame = Math.abs(tx - x) + Math.abs(ty - y) > 0.001 ? requestAnimationFrame(tick) : 0;
+    };
+    const onMove = (e: PointerEvent) => {
+      tx = (e.clientX / window.innerWidth) * 2 - 1;
+      ty = (e.clientY / window.innerHeight) * 2 - 1;
+      if (!frame) frame = requestAnimationFrame(tick);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
-    frame = requestAnimationFrame(tick);
     return () => {
       window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(frame);
@@ -96,7 +131,8 @@ export function HeroStage() {
   }, []);
 
   return (
-    <section className={styles.section} aria-labelledby="hero-title">
+    <section ref={sectionRef} className={styles.section} aria-labelledby="hero-title">
+      <span id="creators" className={styles.anchor} />
       <div className={styles.stage} ref={stageRef}>
         <div className={styles.ring} aria-hidden="true">
           {creators.map((c, i) => {
@@ -121,6 +157,7 @@ export function HeroStage() {
                 className={styles.slot}
                 style={vars}
                 data-active={talking || undefined}
+                data-mid={Math.abs(sy) < 16 || undefined}
               >
                 <div className={styles.pop}>
                   <div className={styles.bob}>
@@ -182,6 +219,18 @@ export function HeroStage() {
             </a>
           </div>
         </div>
+
+        <p className={styles.statement}>
+          {STATEMENT.split(" ").map((w, k, all) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: words can repeat
+              key={k}
+              style={{ "--w": (k / all.length).toFixed(3) } as CSSProperties}
+            >
+              {w}{" "}
+            </span>
+          ))}
+        </p>
 
         <p className={styles.works}>
           <span>Works with</span>
