@@ -454,6 +454,7 @@ lighter model.
   downloads, and `vyera add` from a URL. `vyera doctor` lists every endpoint Vyera may contact.
 - `--offline` mode refuses all network access after setup.
 - Transcripts sent to the agent are the minimum required (compact, ranged on request).
+- The website (vyera.dev) uses no third-party trackers or advertising cookies (§14, website track).
 
 ## 14. Roadmap
 
@@ -498,6 +499,31 @@ lighter model.
 - Learn a style from user-supplied references → draft theme + recipe owned by the user.
 - Script-to-film from stills, voice-over and the existing caption/motion system.
 
+**Website track (vyera.dev)**
+
+The public website is how people find Vyera, see what it makes, install it and learn to write
+skills. It lives in the monorepo (`website/`) so docs and reference pages are generated from the
+same source as the engine and never drift. It ships in stages alongside the engine milestones:
+
+| Milestone | Website deliverable                                                                                                                                                                                                                                                                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0        | One-page site: what Vyera is, the principles (free, local, open, agent-native), roadmap status, links to GitHub and the spec. Auto-deployed from `main`.                                                                                                                                                                                       |
+| M1        | Full landing page: before/after demo video, quick start, supported AI apps, comparison table (§3), privacy statement (§13). Serves the installer (`/install` as agent-readable instructions, `/install.sh`, `/install.ps1`) with checksums. Docs: quick start, CLI reference, MCP tool reference, troubleshooting (`doctor` output explained). |
+| M2        | Skill and theme authoring guide; schema reference generated from `@vyera/schema`; changelog generated from releases; `vyera preview` documentation.                                                                                                                                                                                            |
+| M3        | Skill gallery generated from the skill index: one page per skill with before/after clips, themes, needs, input kinds, licences and the `vyera add` command. Contributor showcase.                                                                                                                                                              |
+| M4        | Style learning and script-to-film guides; community showcase of user-submitted shorts (opt-in, with permission).                                                                                                                                                                                                                               |
+
+Website rules:
+
+- Static output only; no server, no accounts.
+- No third-party trackers or advertising cookies. If analytics are used, they are cookieless and
+  self-hostable, and the privacy page says exactly what is collected.
+- Every demo clip on the site is made with Vyera itself, from footage we have rights to, and links
+  to its project JSON so visitors can reproduce it.
+- Install scripts are versioned and published with SHA-256 checksums; the page tells users how to
+  verify them.
+- Meets WCAG 2.2 AA; pages work without JavaScript except the video player.
+
 ## 15. Future
 
 - Timeline export to open interchange formats (OTIO) for use in other editors.
@@ -512,18 +538,19 @@ lighter model.
 
 ## 16. Decisions
 
-| Question       | Decision                                                                               |
-| -------------- | -------------------------------------------------------------------------------------- |
-| Language       | TypeScript on Node ≥ 20; standalone binary via Node SEA / Bun compile.                 |
-| Repo           | pnpm monorepo: `packages/{schema,core,cli,mcp}`, `skills/*`, `docs/`, `examples/`.     |
-| Licence        | Apache-2.0 (code). Assets: OFL / CC0 / CC-BY / permissive only, recorded per manifest. |
-| MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).   |
-| Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.    |
-| Skill index    | A GitHub repo with `index.json`; static gallery later.                                 |
-| Renderer       | Decided by M0 spike, restricted to OSI licences.                                       |
-| MCP            | Official TypeScript MCP SDK, stdio transport.                                          |
-| Transcription  | whisper.cpp, word timestamps, model fetched on demand.                                 |
-| Matting        | Robust Video Matting via ONNX Runtime; lighter segmentation fallback.                  |
+| Question       | Decision                                                                                                                    |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Language       | TypeScript on Node ≥ 20; standalone binary via Node SEA / Bun compile.                                                      |
+| Repo           | pnpm monorepo: `packages/{schema,core,cli,mcp}`, `website/`, `skills/*`, `docs/`, `examples/`.                              |
+| Licence        | Apache-2.0 (code). Assets: OFL / CC0 / CC-BY / permissive only, recorded per manifest.                                      |
+| MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).                                        |
+| Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.                                         |
+| Skill index    | A GitHub repo with `index.json`; static gallery later.                                                                      |
+| Renderer       | Decided by M0 spike, restricted to OSI licences.                                                                            |
+| MCP            | Official TypeScript MCP SDK, stdio transport.                                                                               |
+| Transcription  | whisper.cpp, word timestamps, model fetched on demand.                                                                      |
+| Matting        | Robust Video Matting via ONNX Runtime; lighter segmentation fallback.                                                       |
+| Website        | Astro (MIT) static site in `website/`, deployed to GitHub Pages or Cloudflare Pages at vyera.dev (domain to be registered). |
 
 ## 17. Risks and mitigations
 
@@ -575,3 +602,4 @@ lighter model.
 5. Build `base` + `backdrop` end to end before any other skill; then extract the authoring guide.
 6. Golden tests and `vyera doctor --json` in CI early.
 7. Record licence metadata for every asset as it is added.
+8. Ship the website stage for each milestone with that milestone (§14, website track).
