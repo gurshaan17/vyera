@@ -176,28 +176,31 @@ function snap(words: TimedWord[], islands: [number, number][], window = 200): Ti
   return out;
 }
 
-/** Longest-common-subsequence match on normalised text: pairs of (predicted, truth) indices. */
-function align(pred: TimedWord[], truth: TimedWord[]): [number, number][] {
-  const n = pred.length;
-  const m = truth.length;
-  const dp = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+/** Longest-common-subsequence match on normalised text: matched (predicted, truth) pairs. */
+function align(pred: TimedWord[], truth: TimedWord[]): [TimedWord, TimedWord][] {
+  const p = pred.map((w) => norm(w.text));
+  const t = truth.map((w) => norm(w.text));
+  const n = p.length;
+  const m = t.length;
+  const dp = new Int32Array((n + 1) * (m + 1));
+  const at = (i: number, j: number) => dp[i * (m + 1) + j] ?? 0;
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
-      dp[i]![j] =
-        norm(pred[i]!.text) === norm(truth[j]!.text)
-          ? dp[i + 1]![j + 1]! + 1
-          : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
+      dp[i * (m + 1) + j] =
+        p[i] === t[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
     }
   }
-  const pairs: [number, number][] = [];
+  const pairs: [TimedWord, TimedWord][] = [];
   let i = 0;
   let j = 0;
   while (i < n && j < m) {
-    if (norm(pred[i]!.text) === norm(truth[j]!.text)) {
-      pairs.push([i, j]);
+    const pw = pred[i];
+    const tw = truth[j];
+    if (pw && tw && p[i] === t[j]) {
+      pairs.push([pw, tw]);
       i++;
       j++;
-    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) i++;
+    } else if (at(i + 1, j) >= at(i, j + 1)) i++;
     else j++;
   }
   return pairs;
@@ -210,20 +213,23 @@ interface Score {
   startMedianMs: number;
   endMedianMs: number;
   p90Ms: number;
+  /** Every boundary error (starts then ends), for pooling across fixtures. */
+  errors: number[];
 }
 
 function score(pred: TimedWord[], truth: TimedWord[]): Score {
   const pairs = align(pred, truth);
-  const starts = pairs.map(([p, t]) => Math.abs(pred[p]!.start - truth[t]!.start));
-  const ends = pairs.map(([p, t]) => Math.abs(pred[p]!.end - truth[t]!.end));
-  const all = [...starts, ...ends];
+  const starts = pairs.map(([p, t]) => Math.abs(p.start - t.start));
+  const ends = pairs.map(([p, t]) => Math.abs(p.end - t.end));
+  const errors = [...starts, ...ends];
   return {
     matched: pairs.length,
     truthWords: truth.length,
-    medianMs: median(all),
+    medianMs: median(errors),
     startMedianMs: median(starts),
     endMedianMs: median(ends),
-    p90Ms: percentile(all, 90),
+    p90Ms: percentile(errors, 90),
+    errors,
   };
 }
 
@@ -234,8 +240,9 @@ console.log(`${version.trim()} model=${args.model} threads=${args.threads} (CPU,
 
 const rows: Record<string, unknown>[] = [];
 const STRATEGIES = ["whisper", "whisper+snap", "dtw", "dtw+snap"] as const;
-const allErrors: Record<string, Record<string, number[]>> = { gapped: {}, tight: {} };
-for (const k of Object.keys(allErrors)) for (const st of STRATEGIES) allErrors[k]![st] = [];
+/** Pooled boundary errors, keyed "gapped dtw", "tight whisper", ... */
+const pooled = new Map<string, number[]>();
+for (const g of ["gapped", "tight"]) for (const st of STRATEGIES) pooled.set(`${g} ${st}`, []);
 for (const voice of args.voices.split(",")) {
   const truthFile = fixture(`speech-${voice}.json`);
   const truth = JSON.parse(
@@ -273,14 +280,8 @@ for (const voice of args.voices.split(",")) {
   ];
   for (const [name, pred, runMs] of variants) {
     const rtf = runMs / truth.durationMs;
-    const s = score(pred, truth.words);
-    const pairs = align(pred, truth.words);
-    for (const [p, t] of pairs) {
-      allErrors[group]![name]!.push(
-        Math.abs(pred[p]!.start - truth.words[t]!.start),
-        Math.abs(pred[p]!.end - truth.words[t]!.end),
-      );
-    }
+    const { errors, ...s } = score(pred, truth.words);
+    pooled.get(`${group} ${name}`)?.push(...errors);
     rows.push({ voice, strategy: name, rtf, ...s });
     console.log(
       `${voice.padEnd(15)} ${name.padEnd(13)} matched ${s.matched}/${s.truthWords}  ` +
@@ -289,14 +290,12 @@ for (const voice of args.voices.split(",")) {
     );
   }
 }
-for (const [group, byStrategy] of Object.entries(allErrors)) {
-  for (const [name, errs] of Object.entries(byStrategy)) {
-    if (errs.length === 0) continue;
-    console.log(
-      `ALL ${group.padEnd(7)} ${name.padEnd(13)} median ${fmt(median(errs), 0)} ms, ` +
-        `p90 ${fmt(percentile(errs, 90), 0)} ms over ${errs.length} boundaries`,
-    );
-  }
+for (const [key, errs] of pooled) {
+  if (errs.length === 0) continue;
+  console.log(
+    `ALL ${key.padEnd(20)} median ${fmt(median(errs), 0)} ms, ` +
+      `p90 ${fmt(percentile(errs, 90), 0)} ms over ${errs.length} boundaries`,
+  );
 }
 writeFileSync(
   path.join(outDir, "report.json"),
