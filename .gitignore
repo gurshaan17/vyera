@@ -14,3 +14,7 @@ examples/**/*.mp4
 
 # website
 website/.astro/
+
+# spike fixtures, models and outputs (regenerate with `pnpm --filter @vyera/spikes fixtures`)
+spikes/.fixtures/
+spikes/.out/
