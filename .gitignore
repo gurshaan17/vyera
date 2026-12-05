@@ -13,4 +13,6 @@ examples/**/*.mp4
 !examples/fixtures/**/*.mp4
 
 # website
-website/.astro/
+website/.next/
+website/next-env.d.ts
+.vercel

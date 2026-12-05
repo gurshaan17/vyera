@@ -538,19 +538,19 @@ Website rules:
 
 ## 16. Decisions
 
-| Question       | Decision                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| Language       | TypeScript on Node ≥ 20; standalone binary via Node SEA / Bun compile.                            |
-| Repo           | pnpm monorepo: `packages/{schema,core,cli,mcp}`, `website/`, `skills/*`, `docs/`, `examples/`.    |
-| Licence        | Apache-2.0 (code). Assets: OFL / CC0 / CC-BY / permissive only, recorded per manifest.            |
-| MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).              |
-| Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.               |
-| Skill index    | A GitHub repo with `index.json`; static gallery later.                                            |
-| Renderer       | Decided by M0 spike, restricted to OSI licences.                                                  |
-| MCP            | Official TypeScript MCP SDK, stdio transport.                                                     |
-| Transcription  | whisper.cpp, word timestamps, model fetched on demand.                                            |
-| Matting        | Robust Video Matting via ONNX Runtime; lighter segmentation fallback.                             |
-| Website        | Astro (MIT) static site in `website/`, deployed on Vercel at vyera.dev (domain to be registered). |
+| Question       | Decision                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| Language       | TypeScript on Node ≥ 20; standalone binary via Node SEA / Bun compile.                         |
+| Repo           | pnpm monorepo: `packages/{schema,core,cli,mcp}`, `website/`, `skills/*`, `docs/`, `examples/`. |
+| Licence        | Apache-2.0 (code). Assets: OFL / CC0 / CC-BY / permissive only, recorded per manifest.         |
+| MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).           |
+| Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.            |
+| Skill index    | A GitHub repo with `index.json`; static gallery later.                                         |
+| Renderer       | Decided by M0 spike, restricted to OSI licences.                                               |
+| MCP            | Official TypeScript MCP SDK, stdio transport.                                                  |
+| Transcription  | whisper.cpp, word timestamps, model fetched on demand.                                         |
+| Matting        | Robust Video Matting via ONNX Runtime; lighter segmentation fallback.                          |
+| Website        | Next.js (MIT) site in `website/`, deployed on Vercel at vyera.dev (domain to be registered).   |
 
 ## 17. Risks and mitigations
 
