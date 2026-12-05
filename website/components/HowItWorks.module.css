@@ -12,7 +12,7 @@
   flex-direction: column;
   min-width: 0;
   padding: 0.6rem;
-  border-radius: 26px;
+  border-radius: 22px;
   background: var(--surface);
   box-shadow:
     0 0 0 1px rgb(0 0 0 / 0.04),
@@ -24,7 +24,7 @@
   flex: 1;
   flex-direction: column;
   gap: 0.55rem;
-  padding: 1.4rem 1.2rem 1.2rem;
+  padding: 1.2rem 1.1rem 1.1rem;
 }
 
 .n {
@@ -34,7 +34,7 @@
 }
 
 .body h3 {
-  font-size: 1.45rem;
+  font-size: 1.25rem;
 }
 
 .body p {
@@ -55,7 +55,7 @@
 /* Shared visual tile */
 .visual {
   position: relative;
-  height: 210px;
+  height: 180px;
   overflow: hidden;
   border-radius: 20px;
 }
@@ -70,7 +70,7 @@
   background: var(--ink);
   color: #4ade80;
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .term p {
@@ -108,7 +108,7 @@
 /* 2 · hand over a clip */
 .clip {
   display: grid;
-  grid-template-columns: 74px 1fr;
+  grid-template-columns: 64px 1fr;
   grid-template-rows: 1fr auto;
   align-items: center;
   gap: 0.6rem 1rem;
@@ -191,7 +191,7 @@
   padding: 0.55rem 1rem;
   border-radius: 12px;
   background: var(--surface);
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.35);

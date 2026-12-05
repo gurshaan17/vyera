@@ -218,6 +218,12 @@ export function HeroStage() {
               How it works
             </a>
           </div>
+          <p className={styles.works}>
+            <span>Works with</span>
+            {clients.map((c) => (
+              <b key={c}>{c}</b>
+            ))}
+          </p>
         </div>
 
         <p className={styles.statement}>
@@ -229,13 +235,6 @@ export function HeroStage() {
             >
               {w}{" "}
             </span>
-          ))}
-        </p>
-
-        <p className={styles.works}>
-          <span>Works with</span>
-          {clients.map((c) => (
-            <b key={c}>{c}</b>
           ))}
         </p>
       </div>
