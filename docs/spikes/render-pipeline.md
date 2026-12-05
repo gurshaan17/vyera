@@ -9,13 +9,13 @@ byte-identical.
 
 ## Hardware and versions
 
-| | |
-| --- | --- |
+|         |                                                                   |
+| ------- | ----------------------------------------------------------------- |
 | Machine | Apple M2, 8 cores (4P + 4E), 8 GB RAM, macOS (Darwin 27.0), arm64 |
-| Browser | chrome-headless-shell 148.0.7778.97 (Chrome for Testing build) |
-| Driver | puppeteer-core 26.0.0 |
-| Encoder | ffmpeg 9.0.2 (Homebrew) |
-| Node | 26.7.0 |
+| Browser | chrome-headless-shell 148.0.7778.97 (Chrome for Testing build)    |
+| Driver  | puppeteer-core 26.0.0                                             |
+| Encoder | ffmpeg 9.0.2 (Homebrew)                                           |
+| Node    | 26.7.0                                                            |
 
 The spec's reference machine is an M1 Air. Multi-core performance on an M2 is roughly 15–20%
 higher, and a fanless Air throttles on long renders, so expect about 2–2.5 min there. That is
@@ -33,19 +33,19 @@ still under target. The run needs repeating on a real M1 Air before M1 ships.
 2. **Two passes**, with the subject composited outside the DOM (SPEC §8):
    - `bg` is opaque: the background and the backdrop word.
    - `fg` is transparent: the captions.
-   Each pass is split across 3 workers (pages in one browser), so 6 pages render at once. The
-   loop is `renderFrame(n)`, then `Page.captureScreenshot` (PNG), then the PNG is piped into an
-   ffmpeg FFV1 segment. Segments are joined by stream copy.
+     Each pass is split across 3 workers (pages in one browser), so 6 pages render at once. The
+     loop is `renderFrame(n)`, then `Page.captureScreenshot` (PNG), then the PNG is piped into an
+     ffmpeg FFV1 segment. Segments are joined by stream copy.
 3. **Composite and encode** (one ffmpeg call): the subject is scaled, the matte is merged in as
    alpha, and the output is `bg · subject · fg`, encoded as H.264 CRF 18 with AAC audio. The
    fixture subject is a 1080×1920 test pattern with a moving, blurred block as its matte.
 
 ## Results (900 frames, 3 workers per pass)
 
-| Run | Total | Browser passes | Composite + encode | Capture time per frame\* |
-| --- | ----: | -------------: | -----------------: | -----------------------: |
-| 1 | 102.4 s | 68.7 s | 33.6 s | 132 ms |
-| 2 | 99.8 s | 68.2 s | 31.6 s | 128 ms |
+| Run |   Total | Browser passes | Composite + encode | Capture time per frame\* |
+| --- | ------: | -------------: | -----------------: | -----------------------: |
+| 1   | 102.4 s |         68.7 s |             33.6 s |                   132 ms |
+| 2   |  99.8 s |         68.2 s |             31.6 s |                   128 ms |
 
 \* Wall time of `captureScreenshot` per frame while 6 pages capture at once.
 
@@ -55,14 +55,14 @@ byte-identical (same SHA-256).
 
 ## Variants tried (90-frame runs, start-up cost included)
 
-| Variant | 90 frames | Note |
-| --- | --: | --- |
-| 2 workers per pass, shared browser | 10.8 s | |
-| **3 workers per pass, shared browser** | **9.6 s** | chosen |
-| 4 workers per pass, shared browser | 9.9 s | CPU-bound beyond 3 |
-| 3 workers per pass, one browser each | 13.1 s | extra launch cost does not pay back |
-| 4 workers per pass, one browser each | 11.3 s | |
-| 3 per pass, one browser each, JPEG bg | 7.3 s | ~25% faster, but lossy bg intermediate |
+| Variant                                | 90 frames | Note                                   |
+| -------------------------------------- | --------: | -------------------------------------- |
+| 2 workers per pass, shared browser     |    10.8 s |                                        |
+| **3 workers per pass, shared browser** | **9.6 s** | chosen                                 |
+| 4 workers per pass, shared browser     |     9.9 s | CPU-bound beyond 3                     |
+| 3 workers per pass, one browser each   |    13.1 s | extra launch cost does not pay back    |
+| 4 workers per pass, one browser each   |    11.3 s |                                        |
+| 3 per pass, one browser each, JPEG bg  |     7.3 s | ~25% faster, but lossy bg intermediate |
 
 PNG encoding inside Chromium is the main cost. JPEG for the opaque pass is a cheap fallback if
 slower machines miss the target.
