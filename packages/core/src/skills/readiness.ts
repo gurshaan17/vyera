@@ -4,6 +4,7 @@
  * fetched on first use are not blockers, only noted.
  */
 import type { AnalyserName, InputKind } from "@vyera/schema";
+import { RVM_MODEL } from "../analysis/matte.js";
 import { ANALYSERS, plan, type Registry } from "../analysis/planner.js";
 import { WHISPER_MODEL } from "../analysis/words.js";
 import { findTool, type ToolName } from "../runtime/index.js";
@@ -23,6 +24,7 @@ const TOOLS: Partial<Record<AnalyserName, ToolName[]>> = {
   normalise: ["ffmpeg", "ffprobe"],
   silence: ["ffmpeg"],
   words: ["ffmpeg", "whisper"],
+  matte: ["ffmpeg"],
 };
 
 function toolAvailable(name: ToolName): boolean {
@@ -49,11 +51,14 @@ export async function skillReadiness(
   const tools = new Set(analysers.flatMap((a) => TOOLS[a] ?? []));
   for (const t of tools) if (!toolAvailable(t)) missing.push(`${t} is not installed`);
 
-  if (analysers.includes("words") && !(await hasModel(WHISPER_MODEL))) {
-    const mb = Math.round(WHISPER_MODEL.size / 1e6);
-    notes.push(
-      `downloads the ${WHISPER_MODEL.id} model (${mb} MB, ${WHISPER_MODEL.license}) on first use`,
-    );
+  for (const [analyser, model] of [
+    ["words", WHISPER_MODEL],
+    ["matte", RVM_MODEL],
+  ] as const) {
+    if (analysers.includes(analyser) && !(await hasModel(model))) {
+      const mb = Math.round(model.size / 1e6);
+      notes.push(`downloads the ${model.id} model (${mb} MB, ${model.license}) on first use`);
+    }
   }
   return { runnable: missing.length === 0, missing, notes };
 }

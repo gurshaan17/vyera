@@ -8,6 +8,20 @@ export {
   canonicalJson,
 } from "./cache.js";
 export {
+  createMatteAnalyser,
+  loadRvm,
+  MATTE_FILE,
+  MATTE_MAX,
+  MatteError,
+  type MatteResult,
+  type Matter,
+  type MatterLoader,
+  matteAnalyser,
+  matteSize,
+  RVM_MODEL,
+  rvmRatio,
+} from "./matte.js";
+export {
   AUDIO_RATE,
   countFrames,
   MEZZANINE,
