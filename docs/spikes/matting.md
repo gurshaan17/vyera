@@ -86,7 +86,7 @@ it is roughly 10× slower and fails on defocus and close-ups.
 GPL-3.0 is OSI-approved, but Vyera is Apache-2.0. Bundling RVM's weights or code into Vyera's
 packages or standalone binary would make that distribution GPL-3.0.
 
-**Decision (proposed, to confirm before M1 ships):**
+**Decision (confirmed for M1; the legal opinion in point 4 is still due before a public release):**
 
 1. Keep RVM as the default `matte` analyser, but **never bundle it**. It is downloaded on demand
    (SPEC §10 already plans this) from its upstream release, checksum-pinned, and the download

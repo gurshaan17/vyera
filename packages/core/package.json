@@ -1,6 +1,6 @@
 {
   "name": "@vyera/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Vyera engine library: analysis, edit and render.",
   "license": "Apache-2.0",
   "type": "module",

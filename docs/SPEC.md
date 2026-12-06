@@ -355,7 +355,7 @@ skills/backdrop/
 {
   "name": "backdrop",
   "version": "0.1.0",
-  "engine": ">=0.2 <0.3",
+  "engine": "^0.1",
   "description": "One oversized word behind the speaker on each key phrase, with tight captions.",
   "inputs": ["talking-head"],
   "needs": ["words", "silence", "matte"],
@@ -538,22 +538,24 @@ Website rules:
 
 ## 16. Decisions
 
-| Question       | Decision                                                                                       |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| Language       | TypeScript on Node ≥ 20; standalone binary via Node SEA / Bun compile.                         |
-| Repo           | pnpm monorepo: `packages/{schema,core,cli,mcp}`, `website/`, `skills/*`, `docs/`, `examples/`. |
-| Licence        | Apache-2.0 (code). Assets: OFL / CC0 / CC-BY / permissive only, recorded per manifest.         |
-| MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).           |
-| Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.            |
-| Skill index    | A GitHub repo with `index.json`; static gallery later.                                         |
-| Renderer       | Custom Chromium pipeline via puppeteer-core; OSI-only npm tree (M0: render-pipeline.md).       |
-| MCP            | Official TypeScript MCP SDK, stdio transport.                                                  |
-| Transcription  | whisper.cpp `base.en`; word bounds from DTW token times; fetched on demand (M0).               |
-| Matting        | RVM via ONNX Runtime on CPU; GPL-3.0, so never bundled. Permissive fallback: open (M0).        |
-| Timeline       | Keep ranges in integer source frames; words in integer ms (M0: cut-retime.md).                 |
-| Normalise      | `fps` filter for CFR; audio aligned to video time 0 in the same call (M0: av-sync.md).         |
-| Binaries       | Chromium and ffmpeg found or fetched by `runtime`, not vendored; builds chosen in M1.          |
-| Website        | Next.js (MIT) site in `website/`, deployed on Vercel at vyera.dev (domain to be registered).   |
+| Question       | Decision                                                                                                                                                                                                                                                                                                 |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language       | TypeScript on Node ≥ 20; standalone binary via Node SEA (Bun compile only if SEA fails on native addons).                                                                                                                                                                                                |
+| Repo           | pnpm monorepo: `packages/{schema,core,cli,mcp}`, `website/`, `skills/*`, `docs/`, `examples/`.                                                                                                                                                                                                           |
+| Licence        | Apache-2.0 (code). Assets: OFL / CC0 / CC-BY / permissive only, recorded per manifest.                                                                                                                                                                                                                   |
+| MVP skill      | `backdrop` (oversized word behind the speaker, captions, camera, SFX, ducked music).                                                                                                                                                                                                                     |
+| Launch clients | Claude Code: supported. Claude Desktop, Codex: best effort. Others: any MCP client.                                                                                                                                                                                                                      |
+| Skill index    | A GitHub repo with `index.json`; static gallery later.                                                                                                                                                                                                                                                   |
+| Renderer       | Custom Chromium pipeline via puppeteer-core; OSI-only npm tree (M0: render-pipeline.md).                                                                                                                                                                                                                 |
+| MCP            | Official TypeScript MCP SDK, stdio transport.                                                                                                                                                                                                                                                            |
+| Transcription  | whisper.cpp `base.en`; word bounds from DTW token times; fetched on demand (M0).                                                                                                                                                                                                                         |
+| Matting        | RVM via ONNX Runtime on CPU, the default; GPL-3.0, so downloaded on demand and never bundled. A permissive fallback model is evaluated alongside (M0: matting.md).                                                                                                                                       |
+| Timeline       | Keep ranges in integer source frames; words in integer ms (M0: cut-retime.md).                                                                                                                                                                                                                           |
+| Normalise      | `fps` filter for CFR; audio aligned to video time 0 in the same call (M0: av-sync.md).                                                                                                                                                                                                                   |
+| Binaries       | Located or fetched by `runtime`, never vendored. Chromium: the user's installed Chrome/Chromium, else `chrome-headless-shell` downloaded on demand from Google (pinned, checksummed). ffmpeg: the system build, else a pinned static build downloaded as a separate executable with its licence notices. |
+| Versions       | The engine is versioned separately from the schema; M1 ships as engine `0.1.0`. Skills declare an engine range such as `^0.1`.                                                                                                                                                                           |
+| Website        | Next.js (MIT) site in `website/`, deployed on Vercel at vyera.dev (domain to be registered).                                                                                                                                                                                                             |
+| Open           | How whisper.cpp reaches users (pinned binaries vs build). Legal review of RVM by download, Chrome for Testing terms and a GPL ffmpeg run as a separate process, before M1 ships publicly.                                                                                                                |
 
 ## 17. Risks and mitigations
 

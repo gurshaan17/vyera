@@ -1,6 +1,6 @@
 {
   "name": "@vyera/mcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Vyera MCP server: a thin adapter over @vyera/core.",
   "license": "Apache-2.0",
   "type": "module",

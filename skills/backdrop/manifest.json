@@ -1,7 +1,7 @@
 {
   "name": "backdrop",
   "version": "0.0.0",
-  "engine": ">=0.0 <0.3",
+  "engine": "^0.1",
   "description": "One oversized word behind the speaker on each key phrase, with tight captions.",
   "inputs": ["talking-head"],
   "needs": ["words", "silence", "matte"],

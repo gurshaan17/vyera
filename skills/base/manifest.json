@@ -1,7 +1,7 @@
 {
   "name": "base",
   "version": "0.0.0",
-  "engine": ">=0.0 <0.3",
+  "engine": "^0.1",
   "description": "Foundation skill: clean cuts, readable captions and loudness normalisation. Other skills extend it.",
   "inputs": ["talking-head", "screen-recording", "podcast", "faceless"],
   "needs": ["words", "silence"],
