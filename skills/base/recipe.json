@@ -1,0 +1,11 @@
+{
+  "cuts": {
+    "enabled": true,
+    "maxPauseMs": 400,
+    "leadMs": 80,
+    "tailMs": 120,
+    "fillers": ["um", "uh", "uhm", "umm", "erm", "er", "ah", "hmm", "mm"]
+  },
+  "emphasis": { "enabled": false },
+  "camera": null
+}

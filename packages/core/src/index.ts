@@ -24,6 +24,7 @@ export {
   type DoctorSkill,
   doctor,
 } from "./doctor/index.js";
+export * from "./edit/index.js";
 export * from "./project/index.js";
 export * from "./render/index.js";
 export {

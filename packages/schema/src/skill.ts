@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AnalyserName, HexColour, InputKind, JsonValue, SemVer, SkillRef, Slug } from "./common.js";
+import { CameraMove } from "./project.js";
 
 /**
  * Skill manifests and themes (spec §7).
@@ -137,3 +138,58 @@ export const Theme = z
   })
   .strict();
 export type Theme = z.infer<typeof Theme>;
+
+const ms = (max: number) => z.number().int().min(0).max(max);
+
+/**
+ * A skill's machine-readable defaults (`recipe.json`, spec §7.1): what the one-call edit
+ * (`vyera_make`) does with a fresh clip. The SKILL.md recipe explains the same rules to an
+ * agent. A skill's recipe is merged over the recipe of the skill it extends, the child winning;
+ * every field is optional.
+ */
+export const Recipe = z
+  .object({
+    /** Cutting dead air and filler words. */
+    cuts: z
+      .object({
+        enabled: z.boolean().optional(),
+        /** Pauses longer than this split the speech into separately kept runs. */
+        maxPauseMs: ms(10_000).optional(),
+        /** Kept before a run's first word. */
+        leadMs: ms(2000).optional(),
+        /** Kept after a run's last word (at least to the end of its sound). */
+        tailMs: ms(2000).optional(),
+        /** Words to cut wherever they stand alone, compared without case or punctuation. */
+        fillers: z.array(z.string().min(1)).optional(),
+      })
+      .strict()
+      .optional(),
+    /** Choosing words to emphasise. */
+    emphasis: z
+      .object({
+        enabled: z.boolean().optional(),
+        /** Least time between two emphasised words, on the edited timeline. */
+        minGapMs: ms(60_000).optional(),
+        /** Prefer one emphasised word this early, as the hook. */
+        hookMs: ms(60_000).optional(),
+      })
+      .strict()
+      .optional(),
+    /** A camera move on some emphasised words; null for none. */
+    camera: z
+      .object({
+        move: CameraMove,
+        amount: z.number().positive().max(4),
+        /** On every n-th emphasised word, starting with the first. */
+        every: z.number().int().min(1).max(100),
+        /** Least time between two moves. */
+        minGapMs: ms(60_000).optional(),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    /** Layers every edit gets (checked against the project schema when added). */
+    layers: z.array(z.record(z.string(), JsonValue)).optional(),
+  })
+  .strict();
+export type Recipe = z.infer<typeof Recipe>;

@@ -15,9 +15,10 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import {
-  type JsonValue,
+  parseRecipe,
   parseSkillManifest,
   parseTheme,
+  type Recipe,
   type SkillManifest,
   type Theme,
 } from "@vyera/schema";
@@ -37,7 +38,8 @@ export interface Skill {
   manifest: SkillManifest;
   /** Themes as written (unresolved), by name. */
   themes: Map<string, Theme>;
-  recipe: JsonValue | null;
+  /** recipe.json, as written (not merged with the skill it extends); null when there is none. */
+  recipe: Recipe | null;
   /** SKILL.md. */
   instructions: string;
 }
@@ -101,6 +103,8 @@ function themeAssetRefs(theme: Theme): { where: string; asset: string }[] {
     });
   }
   if (theme.colour?.lut) refs.push({ where: "colour.lut", asset: theme.colour.lut });
+  for (const [family, file] of Object.entries(theme.fonts ?? {}))
+    refs.push({ where: `fonts.${family}`, asset: file });
   return refs;
 }
 
@@ -158,13 +162,21 @@ export async function inspectSkill(
     error(INSTRUCTIONS_FILE, instructions === undefined ? "missing" : "empty");
 
   // Recipe.
-  let recipe: JsonValue | null = null;
+  let recipe: Recipe | null = null;
   const recipeText = await readText(path.join(dir, RECIPE_FILE));
   if (recipeText !== undefined) {
+    let json: unknown;
     try {
-      recipe = JSON.parse(recipeText) as JsonValue;
+      json = JSON.parse(recipeText);
     } catch (e) {
       error(RECIPE_FILE, `not valid JSON: ${(e as Error).message}`);
+    }
+    if (json !== undefined) {
+      try {
+        recipe = parseRecipe(json);
+      } catch (e) {
+        error(RECIPE_FILE, (e as Error).message);
+      }
     }
   }
 

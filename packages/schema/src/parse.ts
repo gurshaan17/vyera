@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Project } from "./project.js";
 import { AnalysisLock, Revision } from "./revision.js";
-import { SkillManifest, Theme } from "./skill.js";
+import { Recipe, SkillManifest, Theme } from "./skill.js";
 import { isSupportedSchemaVersion, SCHEMA_VERSION } from "./version.js";
 
 /**
@@ -88,6 +88,10 @@ export function parseTheme(input: unknown): Theme {
   return parseWith(Theme, input, "theme");
 }
 
+export function parseRecipe(input: unknown): Recipe {
+  return parseWith(Recipe, input, "recipe");
+}
+
 /**
  * JSON Schema (draft 2020-12) for each document, describing the input form (defaults optional).
  * Cross-field rules such as unique layer ids are enforced by the parsers, not by JSON Schema.
@@ -100,5 +104,6 @@ export function jsonSchemas(): Record<string, unknown> {
     "analysis-lock": z.toJSONSchema(AnalysisLock, opts),
     "skill-manifest": z.toJSONSchema(SkillManifest, opts),
     theme: z.toJSONSchema(Theme, opts),
+    recipe: z.toJSONSchema(Recipe, opts),
   };
 }
