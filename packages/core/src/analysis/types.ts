@@ -1,4 +1,4 @@
-import type { AnalyserName, AnalyserRef, JsonValue, Sha256 } from "@vyera/schema";
+import type { AnalyserName, AnalyserRef, Fps, JsonValue, Sha256 } from "@vyera/schema";
 import type { AnalysisCache, CacheEntry } from "./cache.js";
 
 /** What an analyser gets when it runs. */
@@ -6,6 +6,8 @@ export interface AnalysisContext {
   /** Absolute path of the source clip. */
   source: string;
   sha256: Sha256;
+  /** The project timebase. */
+  fps: Fps;
   cache: AnalysisCache;
   signal?: AbortSignal | undefined;
   /** The cached output of an analyser this one declared in `needs`. */
