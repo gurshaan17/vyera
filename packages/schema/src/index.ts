@@ -1,8 +1,8 @@
 /**
  * @vyera/schema — the contract between every Vyera package.
  *
- * The full project schema (spec §6.6) lands here before any engine module is written.
- * For now this exposes the versioning rules every other package relies on.
+ * Everything a Vyera project folder contains is described here (spec §6.5, §6.6), and every
+ * other package validates against it.
  */
 
 /** Current project schema version written by this engine. */
@@ -33,4 +33,39 @@ export function isSupportedSchemaVersion(value: string, current: string = SCHEMA
   return v.minor <= c.minor;
 }
 
+export {
+  AnalyserName,
+  AnalyserRef,
+  HexColour,
+  Id,
+  InputKind,
+  JsonValue,
+  Origin,
+  SemVer,
+  Sha256,
+  SkillRef,
+  Slug,
+} from "./common.js";
+export {
+  AnalysisRefs,
+  CameraEvent,
+  CameraMove,
+  CaptionSettings,
+  CaptionsLayer,
+  Decisions,
+  Emphasis,
+  ImageLayer,
+  Layer,
+  Look,
+  Music,
+  Output,
+  Project,
+  type ProjectInput,
+  SfxCue,
+  ShapeLayer,
+  Source,
+  TemplateLayer,
+  TextLayer,
+  VideoLayer,
+} from "./project.js";
 export { Cuts, Fps, Frame, KeepRange, Timebase, Word } from "./timebase.js";

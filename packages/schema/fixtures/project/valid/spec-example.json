@@ -1,0 +1,38 @@
+{
+  "vyera": "0.2",
+  "timebase": { "fps": [30, 1] },
+  "source": {
+    "path": "../take1.mov",
+    "sha256": "9f2c4e1b7a3d5c6e8f0a1b2c3d4e5f60718293a4b5c6d7e8f9012a3b4c5d6e7f",
+    "kind": "talking-head"
+  },
+  "analysis": { "words": "words@1", "matte": "matte-rvm@1" },
+  "output": { "size": [1080, 1920], "platform": "generic-vertical", "loudness": -14 },
+  "decisions": {
+    "cuts": [{ "from": 12, "to": 204 }, { "from": 237, "to": 426 }],
+    "emphasis": [{ "word": 3, "strength": 1 }],
+    "camera": [{ "at": 93, "move": "push-in", "amount": 1.08, "origin": "skill" }],
+    "sfx": [{ "at": 0, "cue": "impact", "origin": "skill" }],
+    "music": { "mood": "calm", "duck": true },
+    "captions": { "enabled": true, "maxWordsPerLine": 3 },
+    "wordFixes": { "wierd": "weird" }
+  },
+  "look": {
+    "skill": { "name": "backdrop", "version": "0.1.0" },
+    "theme": "backdrop/ink",
+    "overrides": { "palette.accent": "#FF7A00" }
+  },
+  "layers": [
+    {
+      "id": "l1",
+      "type": "template",
+      "component": "backdrop/big-word",
+      "from": 12,
+      "to": 36,
+      "props": { "text": "STOP" },
+      "behindSubject": true,
+      "origin": "skill"
+    },
+    { "id": "l2", "type": "captions", "style": "theme:captions", "origin": "skill" }
+  ]
+}
