@@ -20,3 +20,6 @@ website/next-env.d.ts
 # spike fixtures, models and outputs (regenerate with `pnpm --filter @vyera/spikes fixtures`)
 spikes/.fixtures/
 spikes/.out/
+
+# local testing area: clips, projects and renders you try things with (never committed)
+playground/
