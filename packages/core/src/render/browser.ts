@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer, { type Browser, type CDPSession } from "puppeteer-core";
-import { type Chrome, findChrome } from "../runtime/chrome.js";
+import { type Chrome, ensureChrome } from "../runtime/chrome.js";
 import type { FrameError, FrameExtras } from "./page-runtime.js";
 
 const CHROME_FLAGS = [
@@ -87,7 +87,7 @@ export interface RenderPage {
 }
 
 export async function launchBrowser(opts: { chrome?: Chrome } = {}): Promise<RenderBrowser> {
-  const chrome = opts.chrome ?? findChrome();
+  const chrome = opts.chrome ?? (await ensureChrome());
   const workDir = await mkdtemp(path.join(os.tmpdir(), "vyera-render-"));
   let browser: Browser;
   try {

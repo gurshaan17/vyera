@@ -5,14 +5,10 @@
  *   ~/.vyera/models/ggml-base.en.bin
  *   ~/.vyera/models/ggml-base.en.bin.json   { id, sha256, size, license, url, verifiedAt }
  */
-import { createHash, randomBytes } from "node:crypto";
-import { createWriteStream } from "node:fs";
-import { mkdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
-import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
-import type { ReadableStream } from "node:stream/web";
 import { sha256File, writeJsonAtomic } from "../project/io.js";
+import { DownloadError, downloadVerified, offline } from "./download.js";
 import { vyeraHome } from "./index.js";
 
 export interface ModelSpec {
@@ -124,7 +120,7 @@ export async function ensureModel(spec: ModelSpec, opts: EnsureModelOptions = {}
     await rm(file, { force: true });
   }
 
-  if (process.env.VYERA_OFFLINE === "1") {
+  if (offline()) {
     throw new ModelError(
       `${spec.id} is not installed and VYERA_OFFLINE=1 forbids downloading it. ` +
         `Download ${spec.url} and place it at ${file}.`,
@@ -132,35 +128,10 @@ export async function ensureModel(spec: ModelSpec, opts: EnsureModelOptions = {}
   }
 
   const url = opts.url ?? spec.url;
-  const response = await fetch(url, {
-    signal: opts.signal ?? null,
-    headers: { "user-agent": "vyera" },
-  });
-  if (!response.ok || !response.body) {
-    throw new ModelError(`downloading ${spec.id} from ${url} failed: HTTP ${response.status}`);
-  }
-  const total = Number(response.headers.get("content-length")) || spec.size;
-  const part = path.join(modelsDir(), `.${spec.file}.${randomBytes(4).toString("hex")}.part`);
-  const hash = createHash("sha256");
-  let received = 0;
   try {
-    const body = Readable.fromWeb(response.body as ReadableStream);
-    body.on("data", (chunk: Buffer) => {
-      hash.update(chunk);
-      received += chunk.length;
-      opts.onProgress?.(received, total);
-    });
-    await pipeline(body, createWriteStream(part), opts.signal ? { signal: opts.signal } : {});
-    const digest = hash.digest("hex");
-    if (digest !== spec.sha256) {
-      throw new ModelError(
-        `${spec.id} from ${url} failed its checksum (expected ${spec.sha256}, got ${digest}); not installed`,
-      );
-    }
-    await rename(part, file);
+    await downloadVerified(spec.id, url, file, spec, opts);
   } catch (e) {
-    await rm(part, { force: true });
-    throw e;
+    throw e instanceof DownloadError ? new ModelError(e.message) : e;
   }
   await record(spec, url);
   return file;

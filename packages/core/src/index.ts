@@ -19,11 +19,17 @@ export * from "./render/index.js";
 export {
   type Chrome,
   ChromeNotFoundError,
+  type ChromePlatform,
   chromePlatform,
+  type EnsureChromeOptions,
+  ensureChrome,
   findChrome,
+  HEADLESS_SHELL,
   hasChrome,
   headlessShellPath,
+  headlessShellUrl,
 } from "./runtime/chrome.js";
+export { DownloadError, type DownloadOptions } from "./runtime/download.js";
 export {
   ExecError,
   type ExecOptions,
@@ -48,6 +54,7 @@ export {
   modelPath,
   modelsDir,
 } from "./runtime/models.js";
+export { unzip, ZipError } from "./runtime/unzip.js";
 export * from "./skills/index.js";
 export {
   CutMap,

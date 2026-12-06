@@ -1,4 +1,4 @@
-import { ChromeNotFoundError, findChrome } from "../runtime/chrome.js";
+import { ChromeNotFoundError, findChrome, HEADLESS_SHELL } from "../runtime/chrome.js";
 import { findTool, type ToolName, ToolNotFoundError } from "../runtime/index.js";
 import { skillReadiness } from "../skills/readiness.js";
 import {
@@ -82,7 +82,10 @@ function checkChrome(): DoctorCheck {
     return {
       id: "chrome",
       status: "warn",
-      detail: "no Chrome or Chromium found; nothing can be rendered",
+      detail:
+        process.env.VYERA_OFFLINE === "1"
+          ? "no Chrome or Chromium found, and VYERA_OFFLINE=1 forbids downloading one; nothing can be rendered"
+          : `no Chrome or Chromium found; the first render downloads chrome-headless-shell ${HEADLESS_SHELL.version} (about 100 MB)`,
       fix: "Install Google Chrome, or set VYERA_CHROME to a Chrome, Chromium or chrome-headless-shell executable.",
     };
   }

@@ -25,7 +25,7 @@ describe("stills helpers", () => {
   });
 });
 
-describe.runIf(hasFfmpeg() && hasChrome())("stills and contact sheets", () => {
+describe.runIf(hasFfmpeg() && hasChrome())("stills and contact sheets", { timeout: 60_000 }, () => {
   let tmp: string;
   let cache: AnalysisCache;
   let registry: SkillRegistry;
@@ -79,7 +79,7 @@ describe.runIf(hasFfmpeg() && hasChrome())("stills and contact sheets", () => {
       "Add a bar for the second half",
     );
     rev = `r${String((await loadProject(dir)).revision.number).padStart(4, "0")}`;
-  });
+  }, 60_000);
   afterAll(() => rm(tmp, { recursive: true, force: true }));
 
   it("renders exact frames, named by revision and frame", async () => {

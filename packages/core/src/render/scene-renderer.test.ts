@@ -18,7 +18,7 @@ const BLUE: RGB = [0, 0, 255];
 const GREEN: RGB = [0, 255, 0];
 const GREY: RGB = [128, 128, 128];
 
-describe.runIf(hasFfmpeg() && hasChrome())("openSceneRenderer", () => {
+describe.runIf(hasFfmpeg() && hasChrome())("openSceneRenderer", { timeout: 60_000 }, () => {
   let tmp: string;
   let registry: SkillRegistry;
   let subject: string;
@@ -113,7 +113,7 @@ describe.runIf(hasFfmpeg() && hasChrome())("openSceneRenderer", () => {
     );
     registry = await discoverSkills([{ dir: path.join(tmp, "skills"), source: "extra" }]);
     expect(registry.problems).toEqual([]);
-  });
+  }, 60_000);
   afterAll(() => rm(tmp, { recursive: true, force: true }));
 
   const render = async (s: Scene, frames: number[], opts: { matte?: string } = {}) => {
