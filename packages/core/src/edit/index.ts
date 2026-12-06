@@ -16,3 +16,4 @@ export {
   makeProject,
   skillNeeds,
 } from "./make.js";
+export { formatTranscript, type TranscriptOptions } from "./transcript.js";

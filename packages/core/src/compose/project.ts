@@ -3,7 +3,7 @@
  * `analysis.lock.json` names, and the installed skill's theme, then compose.
  */
 import path from "node:path";
-import type { AnalyserName } from "@vyera/schema";
+import type { AnalyserName, Word } from "@vyera/schema";
 import { AnalysisCache, type CacheEntry } from "../analysis/cache.js";
 import type { MatteResult } from "../analysis/matte.js";
 import type { NormaliseResult } from "../analysis/normalise.js";
@@ -23,6 +23,8 @@ export interface ComposeProjectOptions {
 export interface ComposedProject {
   project: LoadedProject;
   scene: Scene;
+  /** The source transcript (before cuts and fixes), or null when it has not been made. */
+  words: Word[] | null;
 }
 
 export async function composeProject(
@@ -88,5 +90,5 @@ export async function composeProject(
       message: "layers behind the subject need the matte analysis; run it, or they render in front",
     });
   }
-  return { project: loaded, scene };
+  return { project: loaded, scene, words: words?.result.words ?? null };
 }
