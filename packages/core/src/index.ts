@@ -5,6 +5,7 @@
  * this package; no business logic lives anywhere else.
  */
 export { type CheckStatus, type DoctorCheck, type DoctorReport, doctor } from "./doctor/index.js";
+export * from "./project/index.js";
 export {
   CutMap,
   type FrameSpan,
