@@ -9,6 +9,7 @@ describe("doctor", () => {
       "ffmpeg",
       "ffprobe",
       "whisper",
+      "chrome",
       "skills",
     ]);
     expect(report.skills.map((s) => s.name)).toEqual(["backdrop", "base"]);

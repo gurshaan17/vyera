@@ -15,6 +15,15 @@ export {
   doctor,
 } from "./doctor/index.js";
 export * from "./project/index.js";
+export * from "./render/index.js";
+export {
+  type Chrome,
+  ChromeNotFoundError,
+  chromePlatform,
+  findChrome,
+  hasChrome,
+  headlessShellPath,
+} from "./runtime/chrome.js";
 export {
   ExecError,
   type ExecOptions,

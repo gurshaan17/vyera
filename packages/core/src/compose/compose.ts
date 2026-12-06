@@ -27,6 +27,8 @@ export interface ComposeInput {
   media: string;
   /** Frames in that media. */
   sourceFrames: number;
+  /** Display size of its frames, `[width, height]`, rotation applied. */
+  sourceSize: [number, number];
   /** The `words` analysis, or null if the project has none. */
   words?: readonly Word[] | null;
   /** Project folder, for resolving relative layer sources. */
@@ -229,7 +231,7 @@ export function compose(input: ComposeInput): Scene {
     fps,
     size: project.output.size,
     frames,
-    source: { file: input.media, frames: input.sourceFrames, keeps },
+    source: { file: input.media, frames: input.sourceFrames, size: input.sourceSize, keeps },
     themeRef: theme.ref,
     theme: theme.theme,
     words,

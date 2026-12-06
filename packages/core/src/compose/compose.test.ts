@@ -32,7 +32,13 @@ const words: Word[] = [
   { text: "never", start: 2000, end: 2500 },
   { text: "edit.", start: 3000, end: 3500 },
 ];
-const base = { theme, media: "/m/mezzanine.mov", sourceFrames: 300, words };
+const base = {
+  theme,
+  media: "/m/mezzanine.mov",
+  sourceFrames: 300,
+  sourceSize: [1080, 1920] as [number, number],
+  words,
+};
 
 describe("compose", () => {
   it("uses the whole clip when there are no cuts, and adds captions", () => {
@@ -46,6 +52,7 @@ describe("compose", () => {
     expect(s.source).toEqual({
       file: "/m/mezzanine.mov",
       frames: 300,
+      size: [1080, 1920],
       keeps: [{ from: 0, to: 300 }],
     });
     expect(s.words.map((w) => [w.text, w.from, w.to])).toEqual([

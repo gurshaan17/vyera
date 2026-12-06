@@ -102,3 +102,82 @@ export async function makeBursts(file: string, seconds = 3, on = 0.5): Promise<s
   ]);
   return file;
 }
+
+/** A clip of a lavfi video source (e.g. `color=c=0x808080:s=320x240`), no audio. */
+export async function makeLavfi(
+  file: string,
+  source: string,
+  opts: { seconds?: number; fps?: string } = {},
+): Promise<string> {
+  const { seconds = 1, fps = "30" } = opts;
+  // Rate and duration belong to the source, the first filter of the chain.
+  const [head, ...rest] = source.split(",");
+  const input = [`${head}:r=${fps}:d=${seconds}`, ...rest].join(",");
+  await ffmpeg(["-f", "lavfi", "-i", input, ...h264, file]);
+  return file;
+}
+
+/** The RGB colour of one pixel of an image (or a video's first frame). */
+export async function pixelAt(
+  file: string,
+  x: number,
+  y: number,
+): Promise<[number, number, number]> {
+  const { stdout } = await runTool("ffmpeg", [
+    "-v",
+    "error",
+    "-i",
+    file,
+    "-vf",
+    `crop=1:1:${x}:${y}`,
+    "-frames:v",
+    "1",
+    "-f",
+    "rawvideo",
+    "-pix_fmt",
+    "rgb24",
+    "-",
+  ]);
+  return [stdout[0] ?? 0, stdout[1] ?? 0, stdout[2] ?? 0];
+}
+
+/** Width and height of an image or video. */
+export async function imageSize(file: string): Promise<[number, number]> {
+  const { stdout } = await runTool("ffprobe", [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "stream=width,height",
+    "-of",
+    "csv=p=0",
+    file,
+  ]);
+  const [w, h] = stdout.toString().trim().split(",").map(Number);
+  return [w ?? 0, h ?? 0];
+}
+
+/** Raw RGB bytes of an image, for exact comparisons. */
+export async function rawPixels(file: string): Promise<Buffer> {
+  const { stdout } = await runTool("ffmpeg", [
+    "-v",
+    "error",
+    "-i",
+    file,
+    "-frames:v",
+    "1",
+    "-f",
+    "rawvideo",
+    "-pix_fmt",
+    "rgb24",
+    "-",
+  ]);
+  return stdout;
+}
+
+/** A still image of a lavfi video source, e.g. `color=c=0x0000ff:s=160x120`. */
+export async function makeImage(file: string, source: string): Promise<string> {
+  await ffmpeg(["-f", "lavfi", "-i", source, "-frames:v", "1", "-update", "1", file]);
+  return file;
+}

@@ -24,6 +24,7 @@
     "dist"
   ],
   "dependencies": {
-    "@vyera/schema": "workspace:*"
+    "@vyera/schema": "workspace:*",
+    "puppeteer-core": "^26.0.0"
   }
 }

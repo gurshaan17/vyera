@@ -67,6 +67,7 @@ export async function composeProject(
       ? path.join(normalise.dir, normalise.result.file)
       : sourcePath(loaded),
     sourceFrames: normalise.result.frames,
+    sourceSize: normalise.result.size,
     words: words?.result.words ?? null,
     projectDir: loaded.dir,
   });

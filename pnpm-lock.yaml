@@ -38,6 +38,9 @@ importers:
       '@vyera/schema':
         specifier: workspace:*
         version: link:../schema
+      puppeteer-core:
+        specifier: ^26.0.0
+        version: 26.0.0
 
   packages/mcp:
     dependencies:
