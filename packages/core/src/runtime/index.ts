@@ -141,6 +141,8 @@ export interface ExecOptions {
   onStdout?: ((chunk: Buffer) => void) | undefined;
   /** Called with each chunk of stderr, e.g. to parse ffmpeg progress. */
   onStderr?: ((chunk: string) => void) | undefined;
+  /** Working directory of the process. */
+  cwd?: string | undefined;
 }
 
 export interface ExecResult {
@@ -167,7 +169,11 @@ export function exec(
   opts: ExecOptions = {},
 ): Promise<ExecResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn(file, args, { stdio: ["pipe", "pipe", "pipe"], signal: opts.signal });
+    const child = spawn(file, args, {
+      stdio: ["pipe", "pipe", "pipe"],
+      signal: opts.signal,
+      ...(opts.cwd ? { cwd: opts.cwd } : {}),
+    });
     const out: Buffer[] = [];
     let err = "";
     child.stdout.on("data", (d: Buffer) => {
@@ -197,4 +203,18 @@ export function runTool(
   opts?: ExecOptions,
 ): Promise<ExecResult> {
   return exec(findTool(name).path, args, opts);
+}
+
+/** ffmpeg's major version, from `ffmpeg -version`; Infinity for builds from git (`N-…`). */
+export function ffmpegMajor(): number {
+  const m = /version\s+(?:n)?(\d+)\./.exec(findTool("ffmpeg").version);
+  return m ? Number(m[1]) : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * Arguments that read a filter graph from `file`, which has no length limit (a Windows command
+ * line has 32K characters): `-/filter_complex` from ffmpeg 7, `-filter_complex_script` before.
+ */
+export function filterScriptArgs(file: string): string[] {
+  return ffmpegMajor() >= 7 ? ["-/filter_complex", file] : ["-filter_complex_script", file];
 }

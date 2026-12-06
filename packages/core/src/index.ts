@@ -6,6 +6,16 @@
  */
 
 export * from "./analysis/index.js";
+export {
+  cutVoice,
+  MIX_RATE,
+  MixError,
+  type MixOptions,
+  type MixResult,
+  mixAudio,
+  sampleAt,
+  TRUE_PEAK,
+} from "./audio/mix.js";
 export * from "./compose/index.js";
 export {
   type CheckStatus,
@@ -44,6 +54,13 @@ export {
   vyeraHome,
 } from "./runtime/index.js";
 export {
+  type JobContext,
+  JobNotFoundError,
+  type JobState,
+  type JobStatus,
+  Jobs,
+} from "./runtime/jobs.js";
+export {
   type EnsureModelOptions,
   ensureModel,
   hasModel,
@@ -54,6 +71,7 @@ export {
   modelPath,
   modelsDir,
 } from "./runtime/models.js";
+export { type PipeOptions, type PipeWriter, pipeTo } from "./runtime/pipe.js";
 export { unzip, ZipError } from "./runtime/unzip.js";
 export * from "./skills/index.js";
 export {

@@ -5,8 +5,8 @@ import type { Fps } from "@vyera/schema";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runTool } from "../runtime/index.js";
 import { hasFfmpeg, makeImage, makeLavfi, pixelAt, rawPixels } from "../testing/media.js";
-import { REST, subjectCrop } from "./camera.js";
-import { compositeFrame, extractFrame, seekTime } from "./frames.js";
+import { baseFill, cameraWindow, REST } from "./camera.js";
+import { compositeStill, extractFrame, seekTime } from "./frames.js";
 
 describe("seekTime", () => {
   it("aims half a frame early and never before zero", () => {
@@ -61,28 +61,38 @@ describe.runIf(hasFfmpeg())("frames", () => {
     });
   }
 
-  it("composites bg · subject cut by the matte · fg", async () => {
-    const size: [number, number] = [160, 120];
-    const subject = await makeLavfi(path.join(tmp, "grey.mp4"), "color=c=0x808080:s=160x120");
-    // White (the subject) on the left half only.
-    const matte = await makeLavfi(
-      path.join(tmp, "matte.mp4"),
-      "color=c=black:s=160x120,drawbox=x=0:y=0:w=80:h=120:color=white:t=fill",
-    );
-    const bg = await makeImage(path.join(tmp, "bg.png"), "color=c=0x0000ff:s=160x120");
-    const out = path.join(tmp, "out.png");
-    await compositeFrame({
-      size,
-      fps: [30, 1],
-      bg,
-      subject: { media: subject, frame: 3, crop: subjectCrop(size, size, REST) },
-      matte,
-      out,
-    });
-    const [lr, lg, lb] = await pixelAt(out, 20, 60);
-    expect(Math.abs(lr - 128) + Math.abs(lg - 128) + Math.abs(lb - 128)).toBeLessThan(12);
-    const [rr, rg, rb] = await pixelAt(out, 140, 60);
-    expect(rb).toBeGreaterThan(200);
-    expect(rr + rg).toBeLessThan(40);
-  });
+  // The matte analyser writes .mkv; after a seek it starts a millisecond off the .mp4 clip.
+  it.each(["mp4", "mkv"])(
+    "composites bg · subject cut by the matte · fg (%s matte)",
+    async (ext) => {
+      const size: [number, number] = [160, 120];
+      const subject = await makeLavfi(path.join(tmp, "grey.mp4"), "color=c=0x808080:s=160x120");
+      // White (the subject) on the left half only.
+      const matte = await makeLavfi(
+        path.join(tmp, `matte.${ext}`),
+        "color=c=black:s=160x120,drawbox=x=0:y=0:w=80:h=120:color=white:t=fill",
+      );
+      // The graphics image: background pass (blue) on the left, an empty front pass on the right.
+      const graphics = await makeImage(
+        path.join(tmp, "graphics.png"),
+        "color=c=0x0000ff:s=320x120,format=rgba,drawbox=x=160:y=0:w=160:h=120:color=black@0:t=fill:replace=1",
+      );
+      const out = path.join(tmp, `out-${ext}.png`);
+      await compositeStill({
+        size,
+        fps: [30, 1],
+        graphics,
+        hasBg: true,
+        subject: { media: subject, frame: 3, fill: baseFill(size, size), matte },
+        window: cameraWindow(size, REST),
+        background: "#000000",
+        out,
+      });
+      const [lr, lg, lb] = await pixelAt(out, 20, 60);
+      expect(Math.abs(lr - 128) + Math.abs(lg - 128) + Math.abs(lb - 128)).toBeLessThan(12);
+      const [rr, rg, rb] = await pixelAt(out, 140, 60);
+      expect(rb).toBeGreaterThan(200);
+      expect(rr + rg).toBeLessThan(40);
+    },
+  );
 });

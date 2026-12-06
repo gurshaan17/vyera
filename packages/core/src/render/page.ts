@@ -14,8 +14,11 @@ export interface PageTemplate {
 export interface PageOptions {
   data: PageData;
   templates: readonly PageTemplate[];
-  /** Page background; null leaves it transparent (the pass over the subject). */
-  background: string | null;
+}
+
+/** Page size: one output frame wide, or two when there is a background pass beside the front. */
+export function pageSize(data: Pick<PageData, "size" | "bg">): [number, number] {
+  return [data.size[0] * (data.bg ? 2 : 1), data.size[1]];
 }
 
 /** JSON that is safe inside a `<script>` element. */
@@ -37,8 +40,8 @@ const CSP = [
   "font-src file: data:",
 ].join("; ");
 
-export function buildPage({ data, templates, background }: PageOptions): string {
-  const [w, h] = data.size;
+export function buildPage({ data, templates }: PageOptions): string {
+  const [w, h] = pageSize(data);
   for (const t of templates) {
     if (closesScript(t.code) || closesStyle(t.css)) {
       throw new Error(`template ${t.ref} contains a closing script or style tag`);
@@ -60,7 +63,7 @@ export function buildPage({ data, templates, background }: PageOptions): string 
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${CSP}">
 <style>
-html, body { margin: 0; width: ${w}px; height: ${h}px; overflow: hidden; background: ${background ?? "transparent"}; }
+html, body { margin: 0; width: ${w}px; height: ${h}px; overflow: hidden; background: transparent; }
 body { font-family: system-ui, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
 *, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent; }
 .vy-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
@@ -68,7 +71,7 @@ ${css}
 </style>
 </head>
 <body>
-<div id="stage"></div>
+<div id="bg"></div><div id="fg"></div>
 <script>
 window.__VYERA_LOAD_ERRORS__ = [];
 window.addEventListener("error", function (e) { window.__VYERA_LOAD_ERRORS__.push(String(e.message)); });

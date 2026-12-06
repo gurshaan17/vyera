@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SceneCamera } from "../compose/scene.js";
-import { cameraAt, REST, subjectCrop } from "./camera.js";
+import { baseFill, cameraAt, cameraCommands, cameraWindow, REST } from "./camera.js";
 
 const ev = (move: SceneCamera["move"], from: number, to: number, amount: number): SceneCamera => ({
   move,
@@ -57,30 +57,40 @@ describe("cameraAt", () => {
   });
 });
 
-describe("subjectCrop", () => {
-  it("fills a portrait frame from a landscape clip, centred", () => {
-    expect(subjectCrop([1920, 1080], [1080, 1920], REST)).toEqual({
-      scaledW: 3414,
-      scaledH: 1920,
-      x: 1167,
-      y: 0,
+describe("placing the subject", () => {
+  it("fills a portrait frame from a landscape clip", () => {
+    expect(baseFill([1920, 1080], [1080, 1920])).toEqual({ scaledW: 3414, scaledH: 1920 });
+    expect(baseFill([1080, 1920], [1080, 1920])).toEqual({ scaledW: 1080, scaledH: 1920 });
+  });
+
+  it("cuts a camera window around the centre, inside the frame", () => {
+    expect(cameraWindow([1080, 1920], REST)).toEqual({ w: 1080, h: 1920, x: 0, y: 0 });
+    expect(cameraWindow([1080, 1920], { scale: 2, x: 0, y: 0 })).toEqual({
+      w: 540,
+      h: 960,
+      x: 270,
+      y: 480,
     });
-  });
-
-  it("zooms around the centre and keeps the window inside the frame", () => {
-    const c = subjectCrop([1080, 1920], [1080, 1920], { scale: 1.5, x: 0, y: 0 });
-    expect(c).toEqual({ scaledW: 1620, scaledH: 2880, x: 270, y: 480 });
-    const far = subjectCrop([1080, 1920], [1080, 1920], { scale: 1.1, x: 5000, y: -5000 });
+    // Moving the subject right moves the window left.
+    expect(cameraWindow([1080, 1920], { scale: 2, x: 100, y: 0 }).x).toBe(220);
+    const far = cameraWindow([1080, 1920], { scale: 1.1, x: 5000, y: -5000 });
     expect(far.x).toBe(0);
-    expect(far.y).toBe(far.scaledH - 1920);
-  });
-
-  it("never zooms out past filling the frame", () => {
-    expect(subjectCrop([1080, 1920], [1080, 1920], { scale: 0.5, x: 0, y: 0 })).toEqual({
-      scaledW: 1080,
-      scaledH: 1920,
+    expect(far.y).toBe(1920 - far.h);
+    // Zooming out past filling the frame is not possible.
+    expect(cameraWindow([1080, 1920], { scale: 0.5, x: 0, y: 0 })).toEqual({
+      w: 1080,
+      h: 1920,
       x: 0,
       y: 0,
     });
+  });
+
+  it("writes sendcmd lines only where the window changes, half a frame early", () => {
+    const cmds = cameraCommands([ev("punch-in", 3, 5, 2)], 10, [10, 1], [100, 200], ["a", "b"]);
+    expect(cmds.trim().split("\n")).toEqual([
+      "0.000000 [enter] crop@a w 100, [enter] crop@a h 200, [enter] crop@a x 0, [enter] crop@a y 0, [enter] crop@b w 100, [enter] crop@b h 200, [enter] crop@b x 0, [enter] crop@b y 0;",
+      "0.250000 [enter] crop@a w 50, [enter] crop@a h 100, [enter] crop@a x 25, [enter] crop@a y 50, [enter] crop@b w 50, [enter] crop@b h 100, [enter] crop@b x 25, [enter] crop@b y 50;",
+      "0.450000 [enter] crop@a w 100, [enter] crop@a h 200, [enter] crop@a x 0, [enter] crop@a y 0, [enter] crop@b w 100, [enter] crop@b h 200, [enter] crop@b x 0, [enter] crop@b y 0;",
+    ]);
   });
 });

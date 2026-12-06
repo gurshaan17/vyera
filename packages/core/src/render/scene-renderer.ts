@@ -6,9 +6,9 @@
  * Without a matte nothing can sit behind the subject, so background layers are drawn in front
  * of it, under the foreground ones (composeProject reports this as an issue).
  */
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Scene, SceneIssue, SceneLayer } from "../compose/scene.js";
 import type { Chrome } from "../runtime/chrome.js";
 import { isSafeSkillPath } from "../skills/load.js";
@@ -16,10 +16,10 @@ import type { SkillRegistry } from "../skills/registry.js";
 import { resolveAsset } from "../skills/themes.js";
 import { CutMap } from "../timeline/index.js";
 import { FileAllowList, launchBrowser, type RenderBrowser, type RenderPage } from "./browser.js";
-import { cameraAt, subjectCrop } from "./camera.js";
-import { compositeFrame, extractFrame } from "./frames.js";
-import { buildPage, closesScript, closesStyle, type PageTemplate } from "./page.js";
-import type { FrameError, PageLayer } from "./page-runtime.js";
+import { type BaseFill, baseFill, cameraAt, cameraWindow } from "./camera.js";
+import { compositeStill, extractFrame } from "./frames.js";
+import { buildPage, closesScript, closesStyle, type PageTemplate, pageSize } from "./page.js";
+import type { PageData, PageLayer } from "./page-runtime.js";
 
 export interface SceneRendererOptions {
   registry: SkillRegistry;
@@ -32,7 +32,20 @@ export interface SceneRenderer {
   readonly browser: RenderBrowser;
   /** Problems found while rendering (missing templates, template errors, blocked requests). */
   readonly issues: SceneIssue[];
-  /** Render timeline frame `frame` to a PNG file. */
+  /** There is a background pass (the left half of each graphics image). */
+  readonly hasBg: boolean;
+  /** Colour behind everything. */
+  readonly background: string;
+  /** The subject's matte, or null. */
+  readonly matte: string | null;
+  /** How the subject fills the frame; null when the clip has no picture. */
+  readonly fill: BaseFill | null;
+  /** Render pages open, for rendering frames in parallel. */
+  readonly workers: number;
+  addWorkers(count: number): Promise<void>;
+  /** The graphics of timeline frame `frame`, as PNG (`[ bg | fg ]` or `fg`), on page `worker`. */
+  graphics(frame: number, worker?: number): Promise<Buffer>;
+  /** Render timeline frame `frame`, composited, to a PNG file. */
   renderFrame(frame: number, out: string): Promise<void>;
   close(): Promise<void>;
 }
@@ -146,108 +159,124 @@ export async function openSceneRenderer(
   const byZ = (a: SceneLayer, b: SceneLayer) => a.z - b.z;
   const bgLayers = layers.filter((l) => l.pass === "bg").sort(byZ);
   const fgLayers = layers.filter((l) => l.pass === "fg").sort(byZ);
-  const passes = {
-    bg: matte ? bgLayers.map(toPage) : [],
-    fg: (matte ? fgLayers : [...bgLayers, ...fgLayers]).map(toPage),
-  };
+  const bg = matte ? bgLayers.map(toPage) : null;
+  const fg = (matte ? fgLayers : [...bgLayers, ...fgLayers]).map(toPage);
   for (const [id, v] of videoLayers) {
     if (!v.src) issue(`/layers/${id}`, `video layer "${id}" needs a file, not a skill asset`);
   }
 
-  const palette = scene.theme.palette ?? {};
-  const background = palette.background ?? "#000000";
+  const background = scene.theme.palette?.background ?? "#000000";
+  const data: PageData = {
+    size: scene.size,
+    fps: scene.fps,
+    frames: scene.frames,
+    theme: scene.theme as { [k: string]: unknown },
+    words: scene.words,
+    captions: scene.captions,
+    bg,
+    fg,
+    background,
+    assets,
+  };
+  const html = buildPage({ data, templates: pageTemplates });
   const browser = await launchBrowser(opts.chrome ? { chrome: opts.chrome } : {});
   allow.dir(browser.workDir);
-  const pages: { bg: RenderPage | null; fg: RenderPage | null } = { bg: null, fg: null };
-  try {
-    const data = {
-      size: scene.size,
-      fps: scene.fps,
-      frames: scene.frames,
-      theme: scene.theme as { [k: string]: unknown },
-      words: scene.words,
-      captions: scene.captions,
-      assets,
-    };
-    for (const pass of ["bg", "fg"] as const) {
-      if (passes[pass].length === 0 && !(pass === "bg" && matte)) continue;
-      const page = await browser.openPage({
-        name: pass,
-        html: buildPage({
-          data: { ...data, layers: passes[pass] },
-          templates: pageTemplates,
-          background: pass === "bg" ? background : null,
-        }),
-        size: scene.size,
-        transparent: pass === "fg",
-        allow,
-      });
+  const pages: RenderPage[] = [];
+  const openPage = async () => {
+    const page = await browser.openPage({
+      name: `frame-${pages.length}`,
+      html,
+      size: pageSize(data),
+      transparent: true,
+      allow,
+    });
+    if (pages.length === 0) {
       for (const e of page.loadErrors) issue("/layers", `a template failed to load: ${e}`);
-      pages[pass] = page;
     }
+    pages.push(page);
+    return page;
+  };
+  try {
+    await openPage();
   } catch (e) {
     await browser.close();
     throw e;
   }
 
   const map = new CutMap(scene.source.keeps);
-  const saturation = scene.theme.colour?.saturation;
-  const reportFrame = (errors: FrameError[], frame: number) => {
+  const hasPicture = scene.source.size[0] > 0 && scene.source.size[1] > 0;
+  const fill = hasPicture ? baseFill(scene.source.size, scene.size) : null;
+  let n = 0;
+
+  const graphics = async (frame: number, worker = 0): Promise<Buffer> => {
+    if (!Number.isInteger(frame) || frame < 0 || frame >= scene.frames) {
+      throw new RangeError(`frame ${frame} is outside the edit (0–${scene.frames - 1})`);
+    }
+    signal?.throwIfAborted();
+    const page = pages[worker];
+    if (!page) throw new RangeError(`there is no render page ${worker}`);
+    const tag = `${n++}`;
+    // Video layers: the frame each one shows, read by ffmpeg.
+    const video: { [id: string]: string } = {};
+    for (const l of [...(bg ?? []), ...fg]) {
+      const v = videoLayers.get(l.id);
+      if (!v?.src || frame < l.from || frame >= l.to) continue;
+      const file = path.join(browser.workDir, `video-${tag}-${l.id}.png`);
+      await extractFrame(v.src, v.clipFrom + frame - l.from, scene.fps, file, signal);
+      video[l.id] = pathToFileURL(file).href;
+    }
+    const { png, errors } = await page.render(frame, { video });
     for (const e of errors) {
       issue(e.layer ? `/layers/${e.layer}` : "/layers", `frame ${frame}: ${e.message}`);
     }
+    for (const url of browser.blocked.splice(0)) {
+      issue("/layers", `a template tried to load ${url}, which is not allowed`);
+    }
+    for (const file of Object.values(video)) await rm(fileURLToPath(file), { force: true });
+    return png;
   };
-  let n = 0;
 
   return {
     scene,
     browser,
     issues,
+    hasBg: bg !== null,
+    background,
+    matte,
+    fill,
+    get workers() {
+      return pages.length;
+    },
+    async addWorkers(count) {
+      while (pages.length < count) await openPage();
+    },
+    graphics,
     async renderFrame(frame, out) {
-      if (!Number.isInteger(frame) || frame < 0 || frame >= scene.frames) {
-        throw new RangeError(`frame ${frame} is outside the edit (0–${scene.frames - 1})`);
-      }
-      signal?.throwIfAborted();
-      const tag = `${n++}`;
-      // Video layers: the frame each one shows, read by ffmpeg.
-      const video: { [id: string]: string } = {};
-      for (const l of [...passes.bg, ...passes.fg]) {
-        const v = videoLayers.get(l.id);
-        if (!v?.src || frame < l.from || frame >= l.to) continue;
-        const file = path.join(browser.workDir, `video-${tag}-${l.id}.png`);
-        await extractFrame(v.src, v.clipFrom + frame - l.from, scene.fps, file, signal);
-        video[l.id] = pathToFileURL(file).href;
-      }
-      const pass = async (which: "bg" | "fg") => {
-        const page = pages[which];
-        if (!page) return undefined;
-        const { png, errors } = await page.render(frame, { video });
-        reportFrame(errors, frame);
-        const file = path.join(browser.workDir, `${which}-${tag}.png`);
-        await writeFile(file, png);
-        return file;
-      };
-      const bg = await pass("bg");
-      const fg = await pass("fg");
-      const cam = cameraAt(scene.camera, frame, scene.size[0]);
-      await compositeFrame({
-        size: scene.size,
-        fps: scene.fps,
-        bg,
-        fg,
-        subject: {
-          media: scene.source.file,
-          frame: map.timelineToSource(frame),
-          crop: subjectCrop(scene.source.size, scene.size, cam),
-        },
-        matte: matte ?? undefined,
-        saturation,
-        background,
-        out,
-        signal,
-      });
-      for (const url of browser.blocked.splice(0)) {
-        issue("/layers", `a template tried to load ${url}, which is not allowed`);
+      const png = await graphics(frame);
+      const file = path.join(browser.workDir, `graphics-${n}.png`);
+      await writeFile(file, png);
+      try {
+        await compositeStill({
+          size: scene.size,
+          fps: scene.fps,
+          graphics: file,
+          hasBg: bg !== null,
+          subject: fill
+            ? {
+                media: scene.source.file,
+                frame: map.timelineToSource(frame),
+                fill,
+                matte,
+              }
+            : null,
+          window: cameraWindow(scene.size, cameraAt(scene.camera, frame, scene.size[0])),
+          saturation: scene.theme.colour?.saturation,
+          background,
+          out,
+          signal,
+        });
+      } finally {
+        await rm(file, { force: true });
       }
     },
     close: () => browser.close(),
