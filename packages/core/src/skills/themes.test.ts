@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -158,8 +158,8 @@ describe("resolveLook", () => {
 
 describe("resolveAsset", () => {
   it("finds files inside the skill only", async () => {
-    expect(await resolveAsset("asset:backdrop/assets/impact.wav", reg)).toMatch(
-      /backdrop\/assets\/impact\.wav$/,
+    expect(await resolveAsset("asset:backdrop/assets/impact.wav", reg)).toBe(
+      await realpath(path.join(tmp, "backdrop", "assets", "impact.wav")),
     );
     await expect(resolveAsset("asset:backdrop/../base/assets/click.wav", reg)).rejects.toThrow(
       /outside its skill/,
@@ -168,10 +168,17 @@ describe("resolveAsset", () => {
       /does not exist/,
     );
     await expect(resolveAsset("assets/impact.wav", reg)).rejects.toThrow(/not an asset reference/);
-    await write("secret.txt", "secret");
-    await symlink(path.join(tmp, "secret.txt"), path.join(tmp, "backdrop/assets/link.wav"));
-    await expect(resolveAsset("asset:backdrop/assets/link.wav", reg)).rejects.toThrow(
-      /outside its skill/,
-    );
   });
+
+  // Creating symlinks needs extra privileges on Windows.
+  it.skipIf(process.platform === "win32")(
+    "refuses a symlink that leads out of the skill",
+    async () => {
+      await write("secret.txt", "secret");
+      await symlink(path.join(tmp, "secret.txt"), path.join(tmp, "backdrop/assets/link.wav"));
+      await expect(resolveAsset("asset:backdrop/assets/link.wav", reg)).rejects.toThrow(
+        /outside its skill/,
+      );
+    },
+  );
 });
