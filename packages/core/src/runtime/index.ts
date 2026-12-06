@@ -106,10 +106,10 @@ export function resetTools(): void {
 
 export interface ExecOptions {
   /** Bytes to write to stdin. */
-  input?: Buffer | string;
-  signal?: AbortSignal;
+  input?: Buffer | string | undefined;
+  signal?: AbortSignal | undefined;
   /** Called with each chunk of stderr, e.g. to parse ffmpeg progress. */
-  onStderr?: (chunk: string) => void;
+  onStderr?: ((chunk: string) => void) | undefined;
 }
 
 export interface ExecResult {

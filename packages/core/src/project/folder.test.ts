@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { hasFfmpeg, makeClip } from "../testing/media.js";
 import {
   createProject,
   defaultProjectDir,
@@ -76,6 +77,12 @@ describe("createProject", () => {
         look: { ...look, theme: "ink" },
       }),
     ).rejects.toThrow(/invalid project/);
+  });
+
+  it.runIf(hasFfmpeg())("probes the frame rate when none is given", async () => {
+    const real = await makeClip(path.join(tmp, "pal.mp4"), { fps: "25", seconds: 1 });
+    const p = await createProject({ clip: real, look });
+    expect(p.project.timebase.fps).toEqual([25, 1]);
   });
 
   it("names the default folder after the clip", () => {

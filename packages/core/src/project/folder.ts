@@ -24,6 +24,7 @@ import {
   revisionFileName,
   SCHEMA_VERSION,
 } from "@vyera/schema";
+import { probeFile } from "../analysis/probe.js";
 import { readJson, sha256File, withLock, writeJsonAtomic } from "./io.js";
 import { jsonEqual } from "./patch.js";
 
@@ -44,8 +45,8 @@ export interface CreateProjectOptions {
   clip: string;
   /** Project folder; defaults to `<clip name>.vyera` next to the clip. */
   dir?: string;
-  /** Project timebase, normally from `probe`. */
-  fps: Fps;
+  /** Project timebase; probed from the clip when omitted. */
+  fps?: Fps;
   kind?: InputKind;
   output?: Partial<Output>;
   look: { skill: { name: string; version: string }; theme: string };
@@ -93,7 +94,7 @@ export async function createProject(opts: CreateProjectOptions): Promise<LoadedP
 
   const input: ProjectInput = {
     vyera: SCHEMA_VERSION,
-    timebase: { fps: opts.fps },
+    timebase: { fps: opts.fps ?? (await probeFile(clip)).fps },
     source: {
       // Relative, with forward slashes, so the folder can move together with its clip.
       path: path.relative(dir, clip).split(path.sep).join("/"),
