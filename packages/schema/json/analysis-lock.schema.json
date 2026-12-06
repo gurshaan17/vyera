@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "vyera": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$"
+    },
+    "engine": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "analysers": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": ["probe", "normalise", "words", "silence", "beats", "matte", "faces"]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*@[1-9]\\d*$"
+          },
+          "cacheKey": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "model": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "license": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["name", "sha256", "license"]
+          }
+        },
+        "required": ["ref", "cacheKey"]
+      }
+    }
+  },
+  "required": ["vyera", "engine", "source", "analysers"]
+}

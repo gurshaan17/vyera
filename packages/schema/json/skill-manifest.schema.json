@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "engine": {
+      "type": "string",
+      "pattern": "^(?:(?:>=|<=|>|<|=|\\^|~)?\\d+(?:\\.\\d+){0,2})(?: +(?:>=|<=|>|<|=|\\^|~)?\\d+(?:\\.\\d+){0,2})*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 280
+    },
+    "inputs": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["talking-head", "screen-recording", "podcast", "faceless"]
+      }
+    },
+    "needs": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["probe", "normalise", "words", "silence", "beats", "matte", "faces"]
+      }
+    },
+    "themes": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,63}$"
+      }
+    },
+    "defaultTheme": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "extends": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "permissions": {
+      "default": {
+        "network": false
+      },
+      "type": "object",
+      "properties": {
+        "network": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assetLicenses": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "license": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["path", "license", "source"]
+      }
+    }
+  },
+  "required": ["name", "version", "engine", "description", "inputs", "license"],
+  "additionalProperties": false
+}

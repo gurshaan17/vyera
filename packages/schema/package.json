@@ -18,12 +18,17 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./json/*": "./json/*"
   },
   "files": [
-    "dist"
+    "dist",
+    "json"
   ],
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "scripts": {
+    "json-schema": "node scripts/write-json-schema.mjs"
   }
 }

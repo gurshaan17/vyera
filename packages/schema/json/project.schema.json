@@ -1,0 +1,623 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "vyera": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$"
+    },
+    "timebase": {
+      "type": "object",
+      "properties": {
+        "fps": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": ["fps"]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["talking-head", "screen-recording", "podcast", "faceless"]
+        }
+      },
+      "required": ["path", "sha256", "kind"]
+    },
+    "analysis": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": ["probe", "normalise", "words", "silence", "beats", "matte", "faces"]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*@[1-9]\\d*$"
+      }
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 8192
+            },
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 8192
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "platform": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "loudness": {
+          "type": "number",
+          "minimum": -36,
+          "maximum": -5
+        }
+      },
+      "required": ["size", "platform", "loudness"]
+    },
+    "decisions": {
+      "default": {
+        "cuts": [],
+        "emphasis": [],
+        "camera": [],
+        "sfx": [],
+        "music": {
+          "enabled": true,
+          "duck": true
+        },
+        "captions": {
+          "enabled": true,
+          "maxWordsPerLine": 3
+        },
+        "wordFixes": {}
+      },
+      "type": "object",
+      "properties": {
+        "cuts": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["from", "to"]
+          }
+        },
+        "emphasis": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "word": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "strength": {
+                "default": 1,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              }
+            },
+            "required": ["word"]
+          }
+        },
+        "camera": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "move": {
+                "type": "string",
+                "enum": ["push-in", "pull-out", "punch-in", "shake", "pan-left", "pan-right"]
+              },
+              "amount": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 4
+              },
+              "duration": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              }
+            },
+            "required": ["at", "move", "amount"]
+          }
+        },
+        "sfx": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "cue": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "gain": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 12
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              }
+            },
+            "required": ["at", "cue"]
+          }
+        },
+        "music": {
+          "default": {
+            "enabled": true,
+            "duck": true
+          },
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "default": true,
+              "type": "boolean"
+            },
+            "mood": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "duck": {
+              "default": true,
+              "type": "boolean"
+            },
+            "gain": {
+              "type": "number",
+              "minimum": -60,
+              "maximum": 12
+            }
+          }
+        },
+        "captions": {
+          "default": {
+            "enabled": true,
+            "maxWordsPerLine": 3
+          },
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "default": true,
+              "type": "boolean"
+            },
+            "maxWordsPerLine": {
+              "default": 3,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        "wordFixes": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "look": {
+      "type": "object",
+      "properties": {
+        "skill": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{0,63}$"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+            }
+          },
+          "required": ["name", "version"]
+        },
+        "theme": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\/[a-z][a-z0-9-]*$"
+        },
+        "overrides": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      },
+      "required": ["skill", "theme"]
+    },
+    "layers": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "behindSubject": {
+                "default": false,
+                "type": "boolean"
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              },
+              "type": {
+                "type": "string",
+                "const": "text"
+              },
+              "text": {
+                "type": "string"
+              },
+              "style": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "type", "text"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "behindSubject": {
+                "default": false,
+                "type": "boolean"
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              },
+              "type": {
+                "type": "string",
+                "const": "captions"
+              },
+              "style": {
+                "default": "theme:captions",
+                "type": "string"
+              }
+            },
+            "required": ["id", "type"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "behindSubject": {
+                "default": false,
+                "type": "boolean"
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              },
+              "type": {
+                "type": "string",
+                "const": "image"
+              },
+              "src": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fit": {
+                "default": "cover",
+                "type": "string",
+                "enum": ["cover", "contain", "fill"]
+              }
+            },
+            "required": ["id", "type", "src"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "behindSubject": {
+                "default": false,
+                "type": "boolean"
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              },
+              "type": {
+                "type": "string",
+                "const": "video"
+              },
+              "src": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fit": {
+                "default": "cover",
+                "type": "string",
+                "enum": ["cover", "contain", "fill"]
+              },
+              "clipFrom": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "muted": {
+                "default": true,
+                "type": "boolean"
+              }
+            },
+            "required": ["id", "type", "src"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "behindSubject": {
+                "default": false,
+                "type": "boolean"
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              },
+              "type": {
+                "type": "string",
+                "const": "shape"
+              },
+              "shape": {
+                "type": "string",
+                "enum": ["rect", "ellipse", "line"]
+              },
+              "props": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              }
+            },
+            "required": ["id", "type", "shape"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,63}$"
+              },
+              "from": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "behindSubject": {
+                "default": false,
+                "type": "boolean"
+              },
+              "origin": {
+                "default": "skill",
+                "type": "string",
+                "enum": ["skill", "user"]
+              },
+              "type": {
+                "type": "string",
+                "const": "template"
+              },
+              "component": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*\\/[a-z][a-z0-9-]*$"
+              },
+              "props": {
+                "default": {},
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "$ref": "#/$defs/__schema0"
+                }
+              }
+            },
+            "required": ["id", "type", "component"]
+          }
+        ]
+      }
+    }
+  },
+  "required": ["vyera", "timebase", "source", "output", "look"],
+  "$defs": {
+    "__schema0": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/__schema0"
+          }
+        }
+      ]
+    }
+  }
+}
