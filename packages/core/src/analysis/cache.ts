@@ -66,7 +66,17 @@ export class AnalysisCache {
   }
 
   async get<T>(req: CacheRequest): Promise<CacheEntry<T> | undefined> {
-    const { key, dir } = this.entryDir(req);
+    const { key } = this.entryDir(req);
+    return this.getByKey<T>(req.source, req.ref, key);
+  }
+
+  /** An entry by its recorded key, as `analysis.lock.json` names it. */
+  async getByKey<T>(
+    source: Sha256,
+    ref: AnalyserRef,
+    key: Sha256,
+  ): Promise<CacheEntry<T> | undefined> {
+    const dir = path.join(this.root, source, ref, key);
     let text: string;
     try {
       text = await readFile(path.join(dir, RESULT_FILE), "utf8");
