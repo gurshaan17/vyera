@@ -21,8 +21,9 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import type { Fps } from "@vyera/schema";
-import { findTool } from "../runtime/index.js";
+import { ExecError, findTool } from "../runtime/index.js";
 import { ensureModel, MODELS, type ModelSpec } from "../runtime/models.js";
+import { pipeTo } from "../runtime/pipe.js";
 import { type NormaliseResult, normalisedMedia } from "./normalise.js";
 import type { Analyser, AnalysisContext } from "./types.js";
 
@@ -173,52 +174,30 @@ async function* decodeFrames(
 
 /** An ffmpeg process that encodes raw grey frames into a lossless matte video. */
 function matteEncoder(out: string, w: number, h: number, fps: Fps, signal?: AbortSignal) {
-  const child = spawn(
-    findTool("ffmpeg").path,
+  const pipe = pipeTo(
+    "ffmpeg",
     [
       ...["-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray"],
       ...["-s", `${w}x${h}`, "-r", `${fps[0]}/${fps[1]}`, "-i", "-"],
       ...["-c:v", "ffv1", "-level", "3", "-g", "1", "-slices", "4", out],
     ],
-    { stdio: ["pipe", "ignore", "pipe"], signal },
+    { signal },
   );
-  let stderr = "";
-  child.stderr.setEncoding("utf8");
-  child.stderr.on("data", (d: string) => {
-    stderr = (stderr + d).slice(-8000);
-  });
-  child.stdin.on("error", () => {});
-  child.on("error", () => {});
-  const closed = new Promise<number | null>((resolve) => child.on("close", resolve));
+  const failed = (e: unknown) => {
+    if (signal?.aborted || !(e instanceof ExecError)) return e;
+    return new MatteError(
+      `writing the matte failed: ${pipe.stderr.trim() || "the encoder stopped"}`,
+    );
+  };
   return {
-    async write(frame: Uint8Array) {
-      signal?.throwIfAborted();
-      if (child.exitCode !== null || child.stdin.destroyed) {
-        throw new MatteError(`writing the matte failed: ${stderr.trim() || "the encoder stopped"}`);
-      }
-      if (!child.stdin.write(frame)) {
-        // A pipe to a process that died (cancelled, or failed) never drains: stop waiting when
-        // it closes too.
-        await new Promise<void>((resolve) => {
-          const done = () => {
-            child.stdin.off("drain", done);
-            child.stdin.off("close", done);
-            child.off("close", done);
-            resolve();
-          };
-          child.stdin.once("drain", done);
-          child.stdin.once("close", done);
-          child.once("close", done);
-        });
-        signal?.throwIfAborted();
-      }
-    },
-    async end() {
-      child.stdin.end();
-      const code = await closed;
-      signal?.throwIfAborted();
-      if (code !== 0) throw new MatteError(`writing the matte failed: ${stderr.trim()}`);
-    },
+    write: (frame: Uint8Array) =>
+      pipe.write(frame).catch((e: unknown) => {
+        throw failed(e);
+      }),
+    end: () =>
+      pipe.end().catch((e: unknown) => {
+        throw failed(e);
+      }),
   };
 }
 

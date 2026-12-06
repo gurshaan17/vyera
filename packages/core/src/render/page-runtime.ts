@@ -50,8 +50,15 @@ export interface PageData {
   theme: { [key: string]: unknown };
   words: unknown[];
   captions: unknown[] | null;
-  /** Already in stacking order. */
-  layers: PageLayer[];
+  /**
+   * Layers behind the subject, in stacking order, drawn on the left half of the page over the
+   * background colour; null when nothing sits behind the subject (no matte).
+   */
+  bg: PageLayer[] | null;
+  /** Layers in front of the subject, on a transparent stage (the right half, or all of it). */
+  fg: PageLayer[];
+  /** Colour behind the background pass. */
+  background: string;
   /** `asset:<skill>/<path>` → file URL. */
   assets: { [ref: string]: string };
 }
@@ -73,9 +80,19 @@ export function pageRuntime(): void {
   const W = 1080;
   const scale = data.size[0] / W;
   const H = data.size[1] / scale;
-  const stage = document.getElementById("stage");
-  if (!stage) throw new Error("the render page has no stage");
-  stage.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;transform:scale(${scale});transform-origin:0 0`;
+  // One stage per pass, each scaled from the 1080-wide frame to the output size.
+  const stageAt = (id: string, left: number, background: string) => {
+    const el = document.getElementById(id);
+    if (!el) throw new Error(`the render page has no ${id} stage`);
+    el.style.cssText = `position:absolute;left:${left}px;top:0;width:${W}px;height:${H}px;overflow:hidden;background:${background};transform:scale(${scale});transform-origin:0 0`;
+    return el;
+  };
+  const stages = data.bg
+    ? [
+        { el: stageAt("bg", 0, data.background), layers: data.bg },
+        { el: stageAt("fg", data.size[0], "transparent"), layers: data.fg },
+      ]
+    : [{ el: stageAt("fg", 0, "transparent"), layers: data.fg }];
 
   const theme = data.theme;
   const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -256,37 +273,40 @@ export function pageRuntime(): void {
   window.renderFrame = async (frame, extras) => {
     seed = frame + 1;
     const errors: FrameError[] = [];
-    let html = "";
-    for (const l of data.layers) {
-      if (frame < l.from || frame >= l.to) continue;
-      const t = templates.get(l.template);
-      if (!t) {
-        errors.push({ layer: l.id, message: `there is no template ${l.template}` });
-        continue;
+    const images: { decode(): Promise<void>; src: string }[] = [];
+    for (const stage of stages) {
+      let html = "";
+      for (const l of stage.layers) {
+        if (frame < l.from || frame >= l.to) continue;
+        const t = templates.get(l.template);
+        if (!t) {
+          errors.push({ layer: l.id, message: `there is no template ${l.template}` });
+          continue;
+        }
+        const ctx: Ctx = {
+          frame,
+          from: l.from,
+          to: l.to,
+          duration: l.to - l.from,
+          fps: data.fps,
+          width: W,
+          height: H,
+          words: data.words,
+          captions: data.captions,
+          layer: l.id,
+        };
+        const video = extras.video?.[l.id];
+        if (video) ctx.video = video;
+        try {
+          const out = t.render(frame - l.from, l.props, theme, ctx);
+          html += `<div class="vy-layer" data-layer="${esc(l.id)}">${typeof out === "string" ? out : ""}</div>`;
+        } catch (e) {
+          errors.push({ layer: l.id, message: (e as Error)?.message ?? String(e) });
+        }
       }
-      const ctx: Ctx = {
-        frame,
-        from: l.from,
-        to: l.to,
-        duration: l.to - l.from,
-        fps: data.fps,
-        width: W,
-        height: H,
-        words: data.words,
-        captions: data.captions,
-        layer: l.id,
-      };
-      const video = extras.video?.[l.id];
-      if (video) ctx.video = video;
-      try {
-        const out = t.render(frame - l.from, l.props, theme, ctx);
-        html += `<div class="vy-layer" data-layer="${esc(l.id)}">${typeof out === "string" ? out : ""}</div>`;
-      } catch (e) {
-        errors.push({ layer: l.id, message: (e as Error)?.message ?? String(e) });
-      }
+      stage.el.innerHTML = html;
+      images.push(...Array.from(stage.el.querySelectorAll("img")));
     }
-    stage.innerHTML = html;
-    const images = Array.from(stage.querySelectorAll("img"));
     await Promise.all(
       images.map((img) =>
         img.decode().catch(() => {

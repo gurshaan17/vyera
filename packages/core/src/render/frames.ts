@@ -1,11 +1,15 @@
 /**
- * Single frames with ffmpeg: reading frame `n` of a clip exactly, and compositing one output
- * frame as `bg · subject · fg` (spec §8). The subject's alpha comes from the matte and never
- * passes through the browser.
+ * The ffmpeg side of rendering (spec §8): reading frame `n` of a clip exactly, and the filter
+ * graph that composites `bg · subject · fg`. Stills and video renders build the same graph, so
+ * a still is exactly the frame the final render shows; only how frames come in differs.
+ *
+ * The browser renders both graphics passes into one image, side by side when there is a
+ * background pass: `[ bg | fg ]`, each `width × height`. The subject's alpha comes from the
+ * matte and never passes through the browser.
  */
 import type { Fps } from "@vyera/schema";
 import { runTool } from "../runtime/index.js";
-import type { SubjectCrop } from "./camera.js";
+import type { BaseFill, CameraWindow } from "./camera.js";
 
 /**
  * Seek target for frame `n`: half a frame early, so ffmpeg's accurate seek (which keeps the
@@ -26,107 +30,138 @@ export async function extractFrame(
   await runTool(
     "ffmpeg",
     [
-      "-y",
-      "-v",
-      "error",
-      "-ss",
-      seekTime(frame, fps),
-      "-i",
-      media,
-      "-frames:v",
-      "1",
-      "-update",
-      "1",
-      out,
+      ...["-y", "-v", "error", "-ss", seekTime(frame, fps), "-i", media],
+      ...["-frames:v", "1", "-update", "1", out],
     ],
     { signal },
   );
 }
 
-export interface CompositeOptions {
-  /** Output size. */
+export interface GraphOptions {
+  size: [number, number];
+  /** Input index of the graphics image or stream. */
+  graphics: number;
+  /** The graphics carry a background pass (left half). */
+  hasBg: boolean;
+  /** Subject input, and the matte's when there is one; null when there is no picture. */
+  subject: { input: number; matte: number | null; fill: BaseFill } | null;
+  /** A fixed camera window (stills), or null for one driven by sendcmd (`crop@camera`). */
+  window: CameraWindow | null;
+  saturation?: number | undefined;
+  /** Colour behind everything when there is neither a subject nor a background pass. */
+  background: string;
+  /** Applied to the subject and matte streams first (e.g. selecting the kept frames). */
+  subjectPrefix?: string | undefined;
+  /**
+   * With a dynamic window: sendcmd files (relative to ffmpeg's working folder) for the subject's
+   * crop and the matte's, each read in its own stream so commands land on the right frame.
+   */
+  commands?: { camera: string; mattecam: string | null } | undefined;
+  /** Frame rate of the colour canvas; needed for video (stills take one frame). */
+  fps?: Fps | undefined;
+}
+
+/**
+ * The composite filter graph. Its output is labelled `[out]`, RGB. In the dynamic form the
+ * camera crops are named `crop@camera` and `crop@mattecam`, for `cameraCommands`.
+ */
+export function compositeGraph(o: GraphOptions): string {
+  const [w, h] = o.size;
+  const f: string[] = [];
+  const zero = "setpts=PTS-STARTPTS";
+  const g = `[${o.graphics}:v]`;
+  let base: string;
+  if (o.hasBg) {
+    f.push(`${g}split=2[gbg][gfg]`);
+    f.push(`[gbg]crop=${w}:${h}:0:0,format=rgb24[bgpass]`);
+    f.push(`[gfg]crop=${w}:${h}:${w}:0,format=rgba[fgpass]`);
+    base = "bgpass";
+  } else {
+    f.push(`${g}format=rgba[fgpass]`);
+    const rate = o.fps ? `:r=${o.fps[0]}/${o.fps[1]}` : "";
+    f.push(`color=c=${o.background.replace("#", "0x")}:s=${w}x${h}${rate},format=rgb24[canvas]`);
+    base = "canvas";
+  }
+
+  if (o.subject) {
+    const { scaledW, scaledH } = o.subject.fill;
+    const cx = Math.floor((scaledW - w) / 2);
+    const cy = Math.floor((scaledH - h) / 2);
+    const camera = (name: string) =>
+      o.window
+        ? `crop=${o.window.w}:${o.window.h}:${o.window.x}:${o.window.y}:exact=1`
+        : `crop@${name}=${w}:${h}:0:0:exact=1`;
+    const cmdFile = (name: "camera" | "mattecam") => (o.window ? null : o.commands?.[name]);
+    const place = (name: "camera" | "mattecam") =>
+      [
+        // Both streams start at zero before alphamerge pairs them by timestamp: after a seek,
+        // a clip and its matte (different containers) can start a millisecond apart, and an
+        // unpaired frame passes through with no alpha at all.
+        o.subjectPrefix ?? zero,
+        ...(cmdFile(name) ? [`sendcmd=f=${cmdFile(name)}`] : []),
+        `scale=${scaledW}:${scaledH}:flags=bicubic`,
+        `crop=${w}:${h}:${cx}:${cy}`,
+        "setsar=1",
+        camera(name),
+        `scale=${w}:${h}:flags=bicubic`,
+      ].join(",");
+    const sat =
+      o.saturation !== undefined && o.saturation !== 1 ? `,eq=saturation=${o.saturation}` : "";
+    f.push(`[${o.subject.input}:v]${place("camera")}${sat},format=rgba[subj]`);
+    let subject = "subj";
+    if (o.subject.matte !== null) {
+      f.push(`[${o.subject.matte}:v]${place("mattecam")},format=gray[matte]`);
+      f.push("[subj][matte]alphamerge[cut]");
+      subject = "cut";
+    }
+    // Every stream starts at zero, so frames pair up by timestamp.
+    f.push(`[${base}]${zero}[b0]`, `[${subject}]${zero}[s0]`);
+    f.push("[b0][s0]overlay=format=auto[withsubj]");
+    base = "withsubj";
+  }
+  f.push(`[fgpass]${zero}[f0]`, `[${base}]${zero}[b1]`);
+  f.push("[b1][f0]overlay=format=auto[comp]", "[comp]format=rgb24[out]");
+  return f.join(";");
+}
+
+export interface StillOptions {
   size: [number, number];
   fps: Fps;
-  /** Opaque graphics behind the subject; omitted when there is no matte (nothing shows). */
-  bg?: string | undefined;
-  /** Transparent graphics in front of the subject. */
-  fg?: string | undefined;
-  /** The subject: media, frame in it, and where it sits. */
-  subject: { media: string; frame: number; crop: SubjectCrop } | null;
-  /** Matte clip, frame-aligned with the subject media; white is the subject. */
-  matte?: string | undefined;
-  /** Colour treatment of the subject. */
+  /** The graphics image, `[ bg | fg ]` or just `fg`. */
+  graphics: string;
+  hasBg: boolean;
+  subject: { media: string; frame: number; fill: BaseFill; matte: string | null } | null;
+  window: CameraWindow;
   saturation?: number | undefined;
-  /** Colour behind everything when there is neither a subject nor a bg pass. */
-  background?: string | undefined;
+  background: string;
   out: string;
   signal?: AbortSignal | undefined;
 }
 
 /** One finished output frame, written as PNG. */
-export async function compositeFrame(o: CompositeOptions): Promise<void> {
-  const [w, h] = o.size;
-  const inputs: string[] = [];
-  const add = (...args: string[]) => {
-    inputs.push(...args);
-    return inputs.filter((a) => a === "-i").length - 1;
-  };
-  const filters: string[] = [];
-  let base: string;
-
-  // Every input is one frame; resetting timestamps lines them up at zero (after a seek the
-  // subject's first frame is a little after it, and overlay would not see it yet).
-  const zero = "setpts=PTS-STARTPTS";
-  if (o.bg) {
-    filters.push(`[${add("-i", o.bg)}:v]${zero}[bgpass]`);
-    base = "bgpass";
-  } else {
-    const colour = (o.background ?? "#000000").replace("#", "0x");
-    filters.push(`color=c=${colour}:s=${w}x${h}:d=1,format=rgb24[canvas]`);
-    base = "canvas";
-  }
-
+export async function compositeStill(o: StillOptions): Promise<void> {
+  const inputs = ["-i", o.graphics];
+  let subject: GraphOptions["subject"] = null;
   if (o.subject) {
-    const { media, frame, crop } = o.subject;
-    const place = `scale=${crop.scaledW}:${crop.scaledH}:flags=bicubic,crop=${w}:${h}:${crop.x}:${crop.y},setsar=1`;
-    const at = seekTime(frame, o.fps);
-    const s = add("-ss", at, "-i", media);
-    const sat =
-      o.saturation !== undefined && o.saturation !== 1 ? `,eq=saturation=${o.saturation}` : "";
-    filters.push(`[${s}:v]${zero},${place}${sat},format=rgba[subj]`);
-    let subject = "subj";
-    if (o.matte) {
-      const m = add("-ss", at, "-i", o.matte);
-      filters.push(`[${m}:v]${zero},${place},format=gray[matte]`, "[subj][matte]alphamerge[cut]");
-      subject = "cut";
-    }
-    filters.push(`[${base}][${subject}]overlay=format=auto[withsubj]`);
-    base = "withsubj";
+    const at = seekTime(o.subject.frame, o.fps);
+    inputs.push("-ss", at, "-i", o.subject.media);
+    if (o.subject.matte) inputs.push("-ss", at, "-i", o.subject.matte);
+    subject = { input: 1, matte: o.subject.matte ? 2 : null, fill: o.subject.fill };
   }
-
-  if (o.fg) {
-    filters.push(`[${add("-i", o.fg)}:v]${zero}[fgpass]`);
-    filters.push(`[${base}][fgpass]overlay=format=auto[withfg]`);
-    base = "withfg";
-  }
-  filters.push(`[${base}]format=rgb24[out]`);
-
+  const graph = compositeGraph({
+    size: o.size,
+    graphics: 0,
+    hasBg: o.hasBg,
+    subject,
+    window: o.window,
+    saturation: o.saturation,
+    background: o.background,
+  });
   await runTool(
     "ffmpeg",
     [
-      "-y",
-      "-v",
-      "error",
-      ...inputs,
-      "-filter_complex",
-      filters.join(";"),
-      "-map",
-      "[out]",
-      "-frames:v",
-      "1",
-      "-update",
-      "1",
-      o.out,
+      ...["-y", "-v", "error", ...inputs, "-filter_complex", graph],
+      ...["-map", "[out]", "-frames:v", "1", "-update", "1", o.out],
     ],
     { signal: o.signal },
   );

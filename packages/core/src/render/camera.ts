@@ -73,36 +73,94 @@ export function cameraAt(
   }
 }
 
-export interface SubjectCrop {
-  /** Size to scale the source frame to. Even, for chroma-subsampled formats. */
+const even = (n: number) => Math.max(2, 2 * Math.round(n / 2));
+
+/**
+ * How the subject is placed (spec §8), in two steps that every render mode shares, so a still
+ * is exactly the frame the final render shows:
+ *
+ *   1. fill: scale the source to cover the output frame and cut the centre (`baseFill`);
+ *   2. camera: cut a window from that frame and scale it back up to the output (`cameraWindow`).
+ *
+ * The final render drives step 2 per frame with ffmpeg's sendcmd (`cameraCommands`); stills
+ * use the same numbers as a plain crop.
+ */
+export interface BaseFill {
+  /** Size the source is scaled to before its centre is cut out. */
   scaledW: number;
   scaledH: number;
-  /** Top-left of the output-sized window cut from the scaled frame. */
+}
+
+/** Scale that makes a `source` frame cover an `output` frame. */
+export function baseFill(
+  source: readonly [number, number],
+  output: readonly [number, number],
+): BaseFill {
+  const [sw, sh] = source;
+  const [ow, oh] = output;
+  const k = Math.max(ow / sw, oh / sh);
+  return {
+    scaledW: Math.max(even(sw * k), ow + (ow % 2)),
+    scaledH: Math.max(even(sh * k), oh + (oh % 2)),
+  };
+}
+
+/** A window of the filled frame: integer pixels, never leaving it. */
+export interface CameraWindow {
+  w: number;
+  h: number;
   x: number;
   y: number;
 }
 
-const even = (n: number) => Math.max(2, 2 * Math.round(n / 2));
-
-/**
- * How to place a `source`-sized frame in an `output`-sized one: fill the frame (cover), apply
- * the camera, and cut the window. The window never leaves the scaled frame.
- */
-export function subjectCrop(
-  source: readonly [number, number],
+export function cameraWindow(
   output: readonly [number, number],
   cam: CameraTransform,
-): SubjectCrop {
-  const [sw, sh] = source;
+): CameraWindow {
   const [ow, oh] = output;
-  const k = Math.max(ow / sw, oh / sh) * Math.max(1, cam.scale);
-  const scaledW = Math.max(even(sw * k), ow + (ow % 2));
-  const scaledH = Math.max(even(sh * k), oh + (oh % 2));
+  const s = Math.max(1, cam.scale);
+  if (s === 1 && cam.x === 0 && cam.y === 0) return { w: ow, h: oh, x: 0, y: 0 };
+  const w = Math.min(ow, even(ow / s));
+  const h = Math.min(oh, even(oh / s));
   const clamp = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
+  // Moving the subject right by x output pixels moves the window left by x / s.
   return {
-    scaledW,
-    scaledH,
-    x: clamp((scaledW - ow) / 2 - cam.x, scaledW - ow),
-    y: clamp((scaledH - oh) / 2 - cam.y, scaledH - oh),
+    w,
+    h,
+    x: clamp((ow - w) / 2 - cam.x / s, ow - w),
+    y: clamp((oh - h) / 2 - cam.y / s, oh - h),
   };
+}
+
+/**
+ * ffmpeg `sendcmd` lines that set the `crop` filters named in `targets` (`crop@<name>`) to the
+ * window of every frame where it changes. Each takes effect half a frame before its frame, so
+ * rounding in timestamps never lands it a frame late.
+ */
+export function cameraCommands(
+  events: readonly SceneCamera[],
+  frames: number,
+  fps: readonly [number, number],
+  output: readonly [number, number],
+  targets: readonly string[] = ["camera"],
+): string {
+  const lines: string[] = [];
+  let last = "";
+  const changes = new Set<number>([0]);
+  for (const e of events) {
+    for (let f = e.from; f <= Math.min(e.to, frames - 1); f++) changes.add(f);
+  }
+  for (const f of [...changes].sort((a, b) => a - b)) {
+    if (f >= frames) continue;
+    const win = cameraWindow(output, cameraAt(events, f, output[0]));
+    const key = `${win.w}:${win.h}:${win.x}:${win.y}`;
+    if (key === last) continue;
+    last = key;
+    const t = Math.max(0, ((f - 0.5) * fps[1]) / fps[0]).toFixed(6);
+    const cmds = targets.flatMap((name) =>
+      (["w", "h", "x", "y"] as const).map((k) => `[enter] crop@${name} ${k} ${win[k]}`),
+    );
+    lines.push(`${t} ${cmds.join(", ")};`);
+  }
+  return `${lines.join("\n")}\n`;
 }

@@ -7,15 +7,32 @@ export {
   type RenderPage,
 } from "./browser.js";
 export {
+  type BaseFill,
+  baseFill,
   type CameraTransform,
+  type CameraWindow,
   cameraAt,
+  cameraCommands,
+  cameraWindow,
   REST,
-  type SubjectCrop,
-  subjectCrop,
 } from "./camera.js";
-export { type CompositeOptions, compositeFrame, extractFrame, seekTime } from "./frames.js";
-export { buildPage, type PageOptions, type PageTemplate } from "./page.js";
+export {
+  compositeGraph,
+  compositeStill,
+  extractFrame,
+  type GraphOptions,
+  type StillOptions,
+  seekTime,
+} from "./frames.js";
+export { buildPage, type PageOptions, type PageTemplate, pageSize } from "./page.js";
 export type { FrameError, FrameExtras, PageData, PageLayer } from "./page-runtime.js";
+export {
+  type RenderProjectOptions,
+  type RenderProjectResult,
+  renderProject,
+  startRender,
+  takeName,
+} from "./project.js";
 export {
   openSceneRenderer,
   type SceneRenderer,
@@ -33,3 +50,13 @@ export {
   spreadFrames,
   timecode,
 } from "./stills.js";
+export {
+  feedFrames,
+  keepFilter,
+  renderVideo,
+  type VideoMode,
+  type VideoOptions,
+  type VideoProgress,
+  type VideoResult,
+  videoSize,
+} from "./video.js";
