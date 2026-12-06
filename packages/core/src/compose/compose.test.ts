@@ -1,3 +1,4 @@
+import path from "node:path";
 import { type ProjectInput, parseProject, type Word } from "@vyera/schema";
 import { describe, expect, it } from "vitest";
 import type { ResolvedTheme } from "../skills/themes.js";
@@ -153,7 +154,7 @@ describe("compose", () => {
         to: 300,
         z: 0,
         origin: "skill",
-        props: { src: "/projects/take.vyera/logo.png", fit: "cover" },
+        props: { src: path.resolve("/projects/take.vyera", "logo.png"), fit: "cover" },
       },
       {
         id: "glow",
