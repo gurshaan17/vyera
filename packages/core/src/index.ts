@@ -6,6 +6,7 @@
  */
 
 export * from "./analysis/index.js";
+export * from "./compose/index.js";
 export {
   type CheckStatus,
   type DoctorCheck,

@@ -33,6 +33,9 @@ export interface ComposeInput {
   projectDir?: string;
 }
 
+/** "…; it has: a, b" when there is something to list. */
+const hasList = (known: string[]) => (known.length ? `; it has: ${known.join(", ")}` : "");
+
 /** Default camera move lengths, in frames at 30 fps (theme motion uses the same unit). */
 const CAMERA_DEFAULT_30: Record<string, number> = { shake: 9 };
 const CAMERA_FALLBACK_30 = 15;
@@ -183,10 +186,9 @@ export function compose(input: ComposeInput): Scene {
   d.sfx.forEach((s, i) => {
     const sound = palette[s.cue];
     if (!sound) {
-      const known = Object.keys(palette);
       issue(
         `/decisions/sfx/${i}`,
-        `the theme has no "${s.cue}" sound` + (known.length ? `; it has: ${known.join(", ")}` : ""),
+        `the theme has no "${s.cue}" sound${hasList(Object.keys(palette))}`,
       );
     } else if (s.at >= frames) {
       issue(`/decisions/sfx/${i}`, `the "${s.cue}" sound at frame ${s.at} is after the edit ends`);
@@ -215,11 +217,9 @@ export function compose(input: ComposeInput): Scene {
         duck: d.music.duck,
       };
     } else if (d.music.mood) {
-      const known = Object.keys(moods);
       issue(
         "/decisions/music/mood",
-        `the theme has no "${d.music.mood}" music` +
-          (known.length ? `; it has: ${known.join(", ")}` : ""),
+        `the theme has no "${d.music.mood}" music${hasList(Object.keys(moods))}`,
       );
     }
   }
