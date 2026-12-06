@@ -68,4 +68,14 @@ export {
   TextLayer,
   VideoLayer,
 } from "./project.js";
+export {
+  AnalysisLock,
+  Author,
+  JsonPointer,
+  LockedAnalysis,
+  Patch,
+  PatchOp,
+  Revision,
+  revisionFileName,
+} from "./revision.js";
 export { Cuts, Fps, Frame, KeepRange, Timebase, Word } from "./timebase.js";
