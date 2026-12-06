@@ -67,7 +67,8 @@ export type SkillManifest = z.infer<typeof SkillManifest>;
 
 export const TypeStyle = z
   .object({
-    family: z.string().min(1),
+    /** Font family. May be left to a parent theme, but a resolved theme always has one. */
+    family: z.string().min(1).optional(),
     weight: z.number().int().min(100).max(900).optional(),
     /** Size in pixels at the 1080-wide reference frame. */
     size: z.number().positive().optional(),

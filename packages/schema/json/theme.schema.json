@@ -62,7 +62,6 @@
             "enum": ["as-is", "upper", "lower", "title"]
           }
         },
-        "required": ["family"],
         "additionalProperties": false
       }
     },
