@@ -20,7 +20,6 @@ const CHROME_FLAGS = [
   "--force-device-scale-factor=1",
   "--hide-scrollbars",
   "--mute-audio",
-  "--run-all-compositor-stages-before-draw",
   "--disable-background-timer-throttling",
   "--disable-renderer-backgrounding",
   "--disable-backgrounding-occluded-windows",
@@ -94,7 +93,15 @@ export async function launchBrowser(opts: { chrome?: Chrome } = {}): Promise<Ren
     browser = await puppeteer.launch({
       executablePath: chrome.path,
       headless: chrome.kind === "headless-shell" ? "shell" : true,
-      args: CHROME_FLAGS,
+      // The compositor flag makes a capture wait for a fully drawn frame. The headless shell
+      // (the spike's renderer) honours it; full Chrome in headless mode can stall a capture
+      // waiting for a frame that never comes, so it is left out there.
+      args:
+        chrome.kind === "headless-shell"
+          ? [...CHROME_FLAGS, "--run-all-compositor-stages-before-draw"]
+          : CHROME_FLAGS,
+      // A stuck capture fails the render instead of hanging it.
+      protocolTimeout: 60_000,
       userDataDir: path.join(workDir, "profile"),
     });
   } catch (e) {
