@@ -33,7 +33,8 @@ function checkNode(): DoctorCheck {
       };
 }
 
-function checkTool(name: ToolName): DoctorCheck {
+/** Optional tools only limit which skills can run, so they warn rather than fail. */
+function checkTool(name: ToolName, required = true): DoctorCheck {
   try {
     const tool = findTool(name);
     return { id: name, status: "ok", detail: `${tool.version} (${tool.path})` };
@@ -41,16 +42,23 @@ function checkTool(name: ToolName): DoctorCheck {
     if (!(e instanceof ToolNotFoundError)) throw e;
     return {
       id: name,
-      status: "fail",
-      detail: `${name} not found`,
-      fix: `Install ffmpeg, or set VYERA_${name.toUpperCase()} to its path.`,
+      status: required ? "fail" : "warn",
+      detail: required
+        ? `${name} not found`
+        : `${name} not found; skills that need transcripts cannot run`,
+      fix: e.message.slice(e.message.indexOf(")") + 2),
     };
   }
 }
 
 /** Environment health report (spec §6.8). Every check is local; nothing touches the network. */
 export function doctor(): DoctorReport {
-  const checks = [checkNode(), checkTool("ffmpeg"), checkTool("ffprobe")];
+  const checks = [
+    checkNode(),
+    checkTool("ffmpeg"),
+    checkTool("ffprobe"),
+    checkTool("whisper", false),
+  ];
   return {
     engine: ENGINE_VERSION,
     schema: SCHEMA_VERSION,
