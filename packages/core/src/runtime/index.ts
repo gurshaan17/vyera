@@ -1,0 +1,166 @@
+/**
+ * Runtime: where Vyera keeps its files, how it finds the external tools it needs (ffmpeg and
+ * ffprobe today; whisper and Chromium later) and how it runs them (spec §6.8, §10).
+ *
+ * Tools are looked up in this order: an environment override (`VYERA_FFMPEG`), the engine's own
+ * `~/.vyera/bin`, then `PATH`. Downloading a static build when none is found comes later.
+ */
+import { spawn, spawnSync } from "node:child_process";
+import { accessSync, constants } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+/** Vyera's home folder: `$VYERA_HOME`, or `~/.vyera`. */
+export function vyeraHome(): string {
+  const env = process.env.VYERA_HOME;
+  return env ? path.resolve(env) : path.join(os.homedir(), ".vyera");
+}
+
+export type ToolName = "ffmpeg" | "ffprobe";
+
+export interface Tool {
+  name: ToolName;
+  path: string;
+  /** First line of `<tool> -version`. */
+  version: string;
+  /** Where it was found. */
+  from: "env" | "vyera" | "path";
+}
+
+export class ToolNotFoundError extends Error {
+  readonly tool: ToolName;
+  constructor(tool: ToolName, detail: string) {
+    super(
+      `${tool} was not found (${detail}). Install ffmpeg (https://ffmpeg.org/download.html), ` +
+        `or set ${envVar(tool)} to its path.`,
+    );
+    this.name = "ToolNotFoundError";
+    this.tool = tool;
+  }
+}
+
+const envVar = (tool: ToolName) => `VYERA_${tool.toUpperCase()}`;
+const exe = (name: string) => (process.platform === "win32" ? `${name}.exe` : name);
+
+function isExecutable(file: string): boolean {
+  try {
+    accessSync(file, process.platform === "win32" ? constants.F_OK : constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function onPath(name: string): string | undefined {
+  const exts =
+    process.platform === "win32"
+      ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";").map((e) => e.toLowerCase())
+      : [""];
+  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
+    if (!dir) continue;
+    for (const ext of exts) {
+      const candidate = path.join(dir, name + ext);
+      if (isExecutable(candidate)) return candidate;
+    }
+  }
+  return undefined;
+}
+
+function versionOf(file: string): string | undefined {
+  const r = spawnSync(file, ["-version"], { encoding: "utf8", timeout: 10_000 });
+  if (r.error || r.status !== 0) return undefined;
+  return r.stdout.split("\n")[0]?.trim() || undefined;
+}
+
+const found = new Map<ToolName, Tool>();
+
+/** Locate a tool, remembering the answer for the life of the process. */
+export function findTool(name: ToolName): Tool {
+  const cached = found.get(name);
+  if (cached) return cached;
+
+  const candidates: { path: string | undefined; from: Tool["from"] }[] = [
+    { path: process.env[envVar(name)], from: "env" },
+    { path: path.join(vyeraHome(), "bin", exe(name)), from: "vyera" },
+    { path: onPath(name), from: "path" },
+  ];
+  for (const c of candidates) {
+    if (!c.path) continue;
+    const ok = isExecutable(c.path) && versionOf(c.path);
+    if (ok) {
+      const tool: Tool = { name, path: c.path, version: ok, from: c.from };
+      found.set(name, tool);
+      return tool;
+    }
+    if (c.from === "env") {
+      throw new ToolNotFoundError(name, `${envVar(name)}=${c.path} does not run`);
+    }
+  }
+  throw new ToolNotFoundError(name, "not in ~/.vyera/bin or on PATH");
+}
+
+/** Forget located tools (tests, or after installing one). */
+export function resetTools(): void {
+  found.clear();
+}
+
+export interface ExecOptions {
+  /** Bytes to write to stdin. */
+  input?: Buffer | string;
+  signal?: AbortSignal;
+  /** Called with each chunk of stderr, e.g. to parse ffmpeg progress. */
+  onStderr?: (chunk: string) => void;
+}
+
+export interface ExecResult {
+  stdout: Buffer;
+  stderr: string;
+}
+
+export class ExecError extends Error {
+  readonly code: number | null;
+  readonly stderr: string;
+  constructor(command: string, code: number | null, stderr: string) {
+    const tail = stderr.trim().split("\n").slice(-12).join("\n");
+    super(`${command} failed (exit ${code ?? "signal"})${tail ? `:\n${tail}` : ""}`);
+    this.name = "ExecError";
+    this.code = code;
+    this.stderr = stderr;
+  }
+}
+
+/** Run a program without a shell, collecting stdout as bytes. Rejects on a non-zero exit. */
+export function exec(
+  file: string,
+  args: readonly string[],
+  opts: ExecOptions = {},
+): Promise<ExecResult> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { stdio: ["pipe", "pipe", "pipe"], signal: opts.signal });
+    const out: Buffer[] = [];
+    let err = "";
+    child.stdout.on("data", (d: Buffer) => out.push(d));
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (d: string) => {
+      // Keep the tail only; ffmpeg can be chatty over long runs.
+      err = (err + d).slice(-64_000);
+      opts.onStderr?.(d);
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) resolve({ stdout: Buffer.concat(out), stderr: err });
+      else reject(new ExecError(path.basename(file), code, err));
+    });
+    child.stdin.on("error", () => {}); // the child may exit before reading stdin
+    child.stdin.end(opts.input);
+  });
+}
+
+/** Run a located tool. */
+export function runTool(
+  name: ToolName,
+  args: readonly string[],
+  opts?: ExecOptions,
+): Promise<ExecResult> {
+  return exec(findTool(name).path, args, opts);
+}
