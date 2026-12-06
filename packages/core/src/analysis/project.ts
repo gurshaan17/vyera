@@ -17,6 +17,7 @@ import { readJson, sha256File, withLock, writeJsonAtomic } from "../project/io.j
 import { updateProject } from "../project/revisions.js";
 import { ENGINE_VERSION } from "../version.js";
 import { AnalysisCache } from "./cache.js";
+import { readGlossary } from "./glossary.js";
 import { type AnalysisRun, type Registry, type RunProgress, runAnalyses } from "./planner.js";
 
 export const ANALYSIS_LOCK_FILE = "analysis.lock.json";
@@ -24,6 +25,8 @@ export const ANALYSIS_LOCK_FILE = "analysis.lock.json";
 export interface AnalyseOptions {
   cache?: AnalysisCache | undefined;
   registry?: Registry | undefined;
+  /** Defaults to `~/.vyera/glossary.txt`. */
+  glossary?: readonly string[] | undefined;
   signal?: AbortSignal | undefined;
   onProgress?: ((p: RunProgress) => void) | undefined;
 }
@@ -69,6 +72,7 @@ export async function analyseProject(
     sha256,
     fps: loaded.project.timebase.fps,
     cache: opts.cache ?? new AnalysisCache(),
+    glossary: opts.glossary ?? (await readGlossary()),
     needs,
     registry: opts.registry,
     signal: opts.signal,

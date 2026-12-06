@@ -9,6 +9,8 @@ export interface AnalysisContext {
   /** The project timebase. */
   fps: Fps;
   cache: AnalysisCache;
+  /** The user's glossary: names and terms transcription should prefer (spec §5.3). */
+  glossary?: readonly string[] | undefined;
   signal?: AbortSignal | undefined;
   /** The cached output of an analyser this one declared in `needs`. */
   input<T>(name: AnalyserName): CacheEntry<T>;

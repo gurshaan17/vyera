@@ -8,12 +8,16 @@ import { normaliseAnalyser } from "./normalise.js";
 import { probeAnalyser } from "./probe.js";
 import { silenceAnalyser } from "./silence.js";
 import type { Analyser, AnalysisContext } from "./types.js";
+import { wordsAnalyser } from "./words.js";
 
 export type Registry = ReadonlyMap<AnalyserName, Analyser>;
 
-/** The analysers this engine ships. `words`, `silence`, `matte` and the rest join as they land. */
+/** The analysers this engine ships. `matte`, `beats` and `faces` join as they land. */
 export const ANALYSERS: Registry = new Map<AnalyserName, Analyser>(
-  [probeAnalyser, normaliseAnalyser, silenceAnalyser].map((a) => [a.name, a as Analyser]),
+  [probeAnalyser, normaliseAnalyser, silenceAnalyser, wordsAnalyser].map((a) => [
+    a.name,
+    a as Analyser,
+  ]),
 );
 
 export class PlanError extends Error {
@@ -58,6 +62,7 @@ export interface RunOptions {
   sha256: Sha256;
   fps: Fps;
   cache: AnalysisCache;
+  glossary?: readonly string[] | undefined;
   needs: readonly AnalyserName[];
   registry?: Registry | undefined;
   signal?: AbortSignal | undefined;
@@ -80,6 +85,7 @@ export async function runAnalyses(opts: RunOptions): Promise<Map<AnalyserName, A
       sha256: opts.sha256,
       fps: opts.fps,
       cache: opts.cache,
+      glossary: opts.glossary ?? [],
       signal: opts.signal,
       input: <T>(name: AnalyserName) => {
         const run = runs.get(name);
