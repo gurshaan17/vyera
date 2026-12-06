@@ -1,9 +1,9 @@
 /**
- * Runtime: where Vyera keeps its files, how it finds the external tools it needs (ffmpeg and
- * ffprobe today; whisper and Chromium later) and how it runs them (spec §6.8, §10).
+ * Runtime: where Vyera keeps its files, how it finds the external tools it needs (ffmpeg,
+ * ffprobe and whisper.cpp today; Chromium later) and how it runs them (spec §6.8, §10).
  *
  * Tools are looked up in this order: an environment override (`VYERA_FFMPEG`), the engine's own
- * `~/.vyera/bin`, then `PATH`. Downloading a static build when none is found comes later.
+ * `~/.vyera/bin`, then `PATH`. Downloading a pinned build when none is found comes later.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { accessSync, constants } from "node:fs";
@@ -16,7 +16,33 @@ export function vyeraHome(): string {
   return env ? path.resolve(env) : path.join(os.homedir(), ".vyera");
 }
 
-export type ToolName = "ffmpeg" | "ffprobe";
+export type ToolName = "ffmpeg" | "ffprobe" | "whisper";
+
+interface ToolSpec {
+  /** Executable names to look for, in order. */
+  binaries: readonly string[];
+  versionArgs: readonly string[];
+  install: string;
+}
+
+const TOOLS: Record<ToolName, ToolSpec> = {
+  ffmpeg: {
+    binaries: ["ffmpeg"],
+    versionArgs: ["-version"],
+    install: "Install ffmpeg (https://ffmpeg.org/download.html)",
+  },
+  ffprobe: {
+    binaries: ["ffprobe"],
+    versionArgs: ["-version"],
+    install: "Install ffmpeg, which includes ffprobe (https://ffmpeg.org/download.html)",
+  },
+  whisper: {
+    binaries: ["whisper-cli", "whisper-cpp"],
+    versionArgs: ["--version"],
+    install:
+      "Install whisper.cpp (`brew install whisper-cpp`, or build it from https://github.com/ggml-org/whisper.cpp)",
+  },
+};
 
 export interface Tool {
   name: ToolName;
@@ -31,8 +57,7 @@ export class ToolNotFoundError extends Error {
   readonly tool: ToolName;
   constructor(tool: ToolName, detail: string) {
     super(
-      `${tool} was not found (${detail}). Install ffmpeg (https://ffmpeg.org/download.html), ` +
-        `or set ${envVar(tool)} to its path.`,
+      `${tool} was not found (${detail}). ${TOOLS[tool].install}, or set ${envVar(tool)} to its path.`,
     );
     this.name = "ToolNotFoundError";
     this.tool = tool;
@@ -66,8 +91,8 @@ function onPath(name: string): string | undefined {
   return undefined;
 }
 
-function versionOf(file: string): string | undefined {
-  const r = spawnSync(file, ["-version"], { encoding: "utf8", timeout: 10_000 });
+function versionOf(file: string, args: readonly string[]): string | undefined {
+  const r = spawnSync(file, args, { encoding: "utf8", timeout: 10_000 });
   if (r.error || r.status !== 0) return undefined;
   return r.stdout.split("\n")[0]?.trim() || undefined;
 }
@@ -79,14 +104,18 @@ export function findTool(name: ToolName): Tool {
   const cached = found.get(name);
   if (cached) return cached;
 
+  const spec = TOOLS[name];
   const candidates: { path: string | undefined; from: Tool["from"] }[] = [
     { path: process.env[envVar(name)], from: "env" },
-    { path: path.join(vyeraHome(), "bin", exe(name)), from: "vyera" },
-    { path: onPath(name), from: "path" },
+    ...spec.binaries.map((b) => ({
+      path: path.join(vyeraHome(), "bin", exe(b)),
+      from: "vyera" as const,
+    })),
+    ...spec.binaries.map((b) => ({ path: onPath(b), from: "path" as const })),
   ];
   for (const c of candidates) {
     if (!c.path) continue;
-    const ok = isExecutable(c.path) && versionOf(c.path);
+    const ok = isExecutable(c.path) && versionOf(c.path, spec.versionArgs);
     if (ok) {
       const tool: Tool = { name, path: c.path, version: ok, from: c.from };
       found.set(name, tool);
