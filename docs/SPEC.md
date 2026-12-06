@@ -602,6 +602,8 @@ Website rules:
 2. Milestone 0 first; record results against the §14 targets in `docs/spikes/` and update §16.
    ✅ (recorded on an Apple M2; M1 Air and 4-core Windows runs still to do)
 3. Write `packages/schema` before engine modules; it is the contract.
+   ✅ (schema 0.2: project, revisions, analysis lock, skill manifest, theme; JSON Schema in
+   `packages/schema/json/`)
 4. Keep MCP and CLI thin; all logic in `packages/core`.
 5. Build `base` + `backdrop` end to end before any other skill; then extract the authoring guide.
 6. Golden tests and `vyera doctor --json` in CI early.

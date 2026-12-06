@@ -1,0 +1,32 @@
+{
+  "vyera": "0.2",
+  "timebase": { "fps": [25, 1] },
+  "source": {
+    "path": "clip.mov",
+    "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "kind": "screen-recording"
+  },
+  "output": { "size": [1080, 1920], "platform": "generic-vertical", "loudness": -16 },
+  "decisions": { "music": { "enabled": false } },
+  "look": { "skill": { "name": "base", "version": "0.0.0" }, "theme": "base/plain" },
+  "layers": [
+    { "id": "title", "type": "text", "text": "Hello", "from": 0, "to": 50, "origin": "user" },
+    { "id": "caps", "type": "captions" },
+    { "id": "logo", "type": "image", "src": "logo.png", "fit": "contain", "from": 0, "to": 25 },
+    {
+      "id": "broll-1",
+      "type": "video",
+      "src": "broll.mp4",
+      "from": 100,
+      "to": 160,
+      "clipFrom": 30
+    },
+    { "id": "bar", "type": "shape", "shape": "rect", "props": { "colour": "#ff7a00" } },
+    {
+      "id": "word-1",
+      "type": "template",
+      "component": "base/lower-third",
+      "props": { "lines": ["A", "B"] }
+    }
+  ]
+}
