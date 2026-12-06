@@ -1,0 +1,12 @@
+{
+  "emphasis": { "enabled": true, "minGapMs": 2000, "hookMs": 2000 },
+  "camera": { "move": "push-in", "amount": 1.1, "every": 3, "minGapMs": 3000 },
+  "layers": [
+    {
+      "id": "backdrop-word",
+      "type": "template",
+      "component": "backdrop/word",
+      "behindSubject": true
+    }
+  ]
+}

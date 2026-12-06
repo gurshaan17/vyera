@@ -39,7 +39,7 @@ async function skill(files: Record<string, unknown>, name = "demo"): Promise<str
 const good = () => ({
   "manifest.json": manifest(),
   "SKILL.md": "# demo\n\nDo the thing.",
-  "recipe.json": { pace: "tight" },
+  "recipe.json": { cuts: { maxPauseMs: 300 } },
   "themes/ink.json": {
     palette: { ink: "#111111", accent: "#FF7A00" },
     sfx: { impact: { asset: "assets/sfx/impact.wav", gain: -6 } },
@@ -53,7 +53,7 @@ describe("loadSkill", () => {
     const s = await loadSkill(await skill(good()));
     expect(s.manifest.name).toBe("demo");
     expect(s.themes.get("ink")?.palette?.accent).toBe("#FF7A00");
-    expect(s.recipe).toEqual({ pace: "tight" });
+    expect(s.recipe).toEqual({ cuts: { maxPauseMs: 300 } });
     expect(s.instructions).toMatch(/Do the thing/);
   });
 

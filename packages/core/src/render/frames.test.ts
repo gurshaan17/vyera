@@ -95,4 +95,33 @@ describe.runIf(hasFfmpeg())("frames", () => {
       expect(rr + rg).toBeLessThan(40);
     },
   );
+  it("shows the clip itself behind an empty background pass, not the background colour", async () => {
+    const size: [number, number] = [160, 120];
+    const subject = await makeLavfi(path.join(tmp, "green.mp4"), "color=c=0x00c000:s=160x120");
+    const matte = await makeLavfi(
+      path.join(tmp, "matte-left.mkv"),
+      "color=c=black:s=160x120,drawbox=x=0:y=0:w=80:h=120:color=white:t=fill",
+    );
+    // Both passes empty: a background layer could have been drawn here, but none is.
+    const graphics = await makeImage(
+      path.join(tmp, "empty.png"),
+      "color=c=black@0:s=320x120,format=rgba",
+    );
+    const out = path.join(tmp, "plate.png");
+    await compositeStill({
+      size,
+      fps: [30, 1],
+      graphics,
+      hasBg: true,
+      subject: { media: subject, frame: 3, fill: baseFill(size, size), matte },
+      window: cameraWindow(size, REST),
+      background: "#FF00FF",
+      out,
+    });
+    for (const x of [20, 140]) {
+      const [r, g, b] = await pixelAt(out, x, 60);
+      expect(g, `x=${x}`).toBeGreaterThan(170);
+      expect(r + b, `x=${x}`).toBeLessThan(40);
+    }
+  });
 });

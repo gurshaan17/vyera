@@ -1,0 +1,26 @@
+{
+  "description": "A tall white word behind the speaker; captions in white, the spoken word in warm orange.",
+  "palette": {
+    "word": "#FFFFFF",
+    "accent": "#FF8A1F"
+  },
+  "fonts": {
+    "Anton": "assets/fonts/Anton-Regular.ttf"
+  },
+  "typography": {
+    "word": {
+      "family": "Anton",
+      "weight": 400,
+      "size": 400,
+      "lineHeight": 0.9,
+      "letterSpacing": 2,
+      "case": "upper"
+    }
+  },
+  "motion": {
+    "word": { "duration": 8, "easing": "out" }
+  },
+  "captions": {
+    "y": 0.76
+  }
+}

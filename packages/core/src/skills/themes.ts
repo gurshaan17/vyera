@@ -91,6 +91,10 @@ function withAssetRefs(theme: Theme, skill: string): Theme {
   for (const s of Object.values(t.sfx ?? {})) s.asset = ref(s.asset);
   for (const tracks of Object.values(t.music ?? {})) for (const s of tracks) s.asset = ref(s.asset);
   if (t.colour?.lut) t.colour.lut = ref(t.colour.lut);
+  for (const family of Object.keys(t.fonts ?? {})) {
+    const fonts = t.fonts as { [family: string]: string };
+    fonts[family] = ref(fonts[family] as string);
+  }
   return t;
 }
 
