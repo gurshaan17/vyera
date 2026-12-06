@@ -67,7 +67,7 @@ export async function renderProject(
   const file = path.resolve(
     opts.out ?? path.join(projectDir, RENDERS_DIR, `${takeName(projectDir)}.${mode}.mp4`),
   );
-  const info = file.replace(/\.mp4$/i, "") + ".json";
+  const info = `${file.replace(/\.mp4$/i, "")}.json`;
 
   const workDir = await mkdtemp(path.join(os.tmpdir(), `vyera-${mode}-`));
   try {

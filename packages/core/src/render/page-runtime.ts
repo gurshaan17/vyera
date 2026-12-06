@@ -12,7 +12,8 @@
  * pixels in a frame 1080 wide; the engine scales to the output size. Templates must be pure:
  * the same frame always gives the same markup. There are no timers, `Date` is frozen,
  * `Math.random` is seeded per frame, and CSS animations and transitions are switched off.
- * Templates get a skill asset's address from `Vyera.asset("asset:<skill>/<path>")`. An optional
+ * Templates get a skill asset's address from `Vyera.asset("asset:<skill>/<path>")`, and can fit
+ * text with `Vyera.measure(text, typeStyle, size)`, its width in the theme's font. An optional
  * `templates/<component>.css` is added to the page, with each `asset:<skill>/<path>` in it
  * replaced by the asset's address (for fonts, say).
  */
@@ -30,9 +31,14 @@ interface PageWindow {
   renderFrame(frame: number, extras: FrameExtras): Promise<FrameError[]>;
 }
 declare const window: PageWindow;
+interface Canvas2D {
+  font: string;
+  measureText(text: string): { width: number };
+}
 declare const document: {
   getElementById(id: string): PageElement | null;
-  fonts: { ready: Promise<unknown> };
+  createElement(tag: "canvas"): { getContext(kind: "2d"): Canvas2D | null };
+  fonts: { ready: Promise<unknown>; load(font: string): Promise<unknown> };
 };
 
 export interface PageLayer {
@@ -51,13 +57,14 @@ export interface PageData {
   words: unknown[];
   captions: unknown[] | null;
   /**
-   * Layers behind the subject, in stacking order, drawn on the left half of the page over the
-   * background colour; null when nothing sits behind the subject (no matte).
+   * Layers behind the subject, in stacking order, drawn on the left half of the page on a
+   * transparent stage (they go over the clip, under the cut-out subject); null when nothing
+   * sits behind the subject (no matte).
    */
   bg: PageLayer[] | null;
   /** Layers in front of the subject, on a transparent stage (the right half, or all of it). */
   fg: PageLayer[];
-  /** Colour behind the background pass. */
+  /** Colour under everything; shows only where nothing else is drawn. */
   background: string;
   /** `asset:<skill>/<path>` → file URL. */
   assets: { [ref: string]: string };
@@ -89,12 +96,19 @@ export function pageRuntime(): void {
   };
   const stages = data.bg
     ? [
-        { el: stageAt("bg", 0, data.background), layers: data.bg },
+        { el: stageAt("bg", 0, "transparent"), layers: data.bg },
         { el: stageAt("fg", data.size[0], "transparent"), layers: data.fg },
       ]
     : [{ el: stageAt("fg", 0, "transparent"), layers: data.fg }];
 
   const theme = data.theme;
+  // Load every theme font up front: a face is only fetched once text uses it, which could be
+  // after the first frame is captured.
+  const fontsLoaded = Promise.all(
+    Object.keys((theme.fonts ?? {}) as object).map((family) =>
+      document.fonts.load(`64px '${family.replace(/[^A-Za-z0-9 _-]/g, "")}'`).catch(() => null),
+    ),
+  );
   const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
   const palette = (isObj(theme.palette) ? theme.palette : {}) as { [k: string]: string };
   const typography = (isObj(theme.typography) ? theme.typography : {}) as { [k: string]: Obj };
@@ -150,7 +164,35 @@ export function pageRuntime(): void {
     ].join(";");
   };
   const asset = (ref: string) => data.assets[ref] ?? "";
-  const helpers = { esc, num, clamp, lerp, ease, colour, type, asset, width: W, height: H };
+  /**
+   * Width in pixels of `text` set in theme type style `name` at `size` pixels, with its case and
+   * letter spacing; for fitting text. Theme fonts are loaded before any template renders, so
+   * the answer is the same every frame.
+   */
+  const pen = document.createElement("canvas").getContext("2d");
+  const measure = (text: unknown, name: string, size: number): number => {
+    const t = typography[name] ?? {};
+    let s = String(text ?? "");
+    if (t.case === "upper") s = s.toUpperCase();
+    else if (t.case === "lower") s = s.toLowerCase();
+    if (!pen) return s.length * size * 0.6;
+    const family = typeof t.family === "string" ? `'${t.family.replace(/["'<>&;]/g, "")}', ` : "";
+    pen.font = `${num(t.weight, 700)} ${size}px ${family}system-ui, sans-serif`;
+    return pen.measureText(s).width + Math.max(0, s.length - 1) * num(t.letterSpacing, 0);
+  };
+  const helpers = {
+    esc,
+    num,
+    clamp,
+    lerp,
+    ease,
+    colour,
+    type,
+    asset,
+    measure,
+    width: W,
+    height: H,
+  };
 
   interface Ctx {
     frame: number;
@@ -271,6 +313,7 @@ export function pageRuntime(): void {
   };
 
   window.renderFrame = async (frame, extras) => {
+    await fontsLoaded;
     seed = frame + 1;
     const errors: FrameError[] = [];
     const images: { decode(): Promise<void>; src: string }[] = [];

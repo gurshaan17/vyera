@@ -1,0 +1,34 @@
+{
+  "description": "White word-timed captions with a black edge; the spoken word lights up yellow.",
+  "palette": {
+    "text": "#FFFFFF",
+    "accent": "#FFD400",
+    "background": "#000000"
+  },
+  "fonts": {
+    "Archivo Black": "assets/fonts/ArchivoBlack-Regular.ttf"
+  },
+  "typography": {
+    "captions": {
+      "family": "Archivo Black",
+      "weight": 400,
+      "size": 68,
+      "lineHeight": 1.1,
+      "case": "upper"
+    },
+    "title": {
+      "family": "Archivo Black",
+      "weight": 400,
+      "size": 88,
+      "lineHeight": 1.05
+    }
+  },
+  "captions": {
+    "y": 0.74,
+    "stroke": 10,
+    "strokeColor": "#000000",
+    "shadow": true,
+    "pop": 1.06,
+    "upcomingOpacity": 1
+  }
+}

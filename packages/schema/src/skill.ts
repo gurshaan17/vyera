@@ -108,6 +108,16 @@ export const Theme = z
     extends: SkillRef.nullable().optional(),
     description: z.string().max(280).optional(),
     palette: z.record(Slug, HexColour).optional(),
+    /**
+     * Font files the theme's typography uses: family name → font file inside the skill, e.g.
+     * `{ "Anton": "assets/fonts/Anton-Regular.ttf" }`. Loaded into every render page.
+     */
+    fonts: z
+      .record(
+        z.string().regex(/^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$/, "expected a plain font family name"),
+        z.string().min(1),
+      )
+      .optional(),
     typography: z.record(Slug, TypeStyle).optional(),
     motion: z.record(Slug, Motion).optional(),
     /** Caption styling read by the skill's caption template. */

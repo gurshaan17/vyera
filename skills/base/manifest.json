@@ -1,13 +1,20 @@
 {
   "name": "base",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "engine": "^0.1",
   "description": "Foundation skill: clean cuts, readable captions and loudness normalisation. Other skills extend it.",
   "inputs": ["talking-head", "screen-recording", "podcast", "faceless"],
   "needs": ["words", "silence"],
-  "themes": [],
+  "themes": ["clean"],
+  "defaultTheme": "clean",
   "extends": null,
   "permissions": { "network": false },
   "license": "Apache-2.0",
-  "assetLicenses": []
+  "assetLicenses": [
+    {
+      "path": "assets/fonts/",
+      "license": "OFL-1.1",
+      "source": "Archivo Black, https://github.com/google/fonts/tree/main/ofl/archivoblack"
+    }
+  ]
 }

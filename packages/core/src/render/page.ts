@@ -47,6 +47,17 @@ export function buildPage({ data, templates }: PageOptions): string {
       throw new Error(`template ${t.ref} contains a closing script or style tag`);
     }
   }
+  // The theme's fonts, by the address the engine resolved for each file.
+  const fonts = (data.theme.fonts ?? {}) as { [family: string]: unknown };
+  const fontFaces = Object.entries(fonts)
+    .map(([family, ref]) => {
+      const url = typeof ref === "string" ? data.assets[ref] : undefined;
+      if (!url) return "";
+      const name = family.replace(/[^A-Za-z0-9 _-]/g, "");
+      return `@font-face { font-family: '${name}'; src: url("${encodeURI(decodeURI(url))}"); font-display: block; }`;
+    })
+    .filter(Boolean)
+    .join("\n");
   const css = templates
     .filter((t) => t.css.trim())
     .map((t) => `/* ${t.ref} */\n${t.css}`)
@@ -67,6 +78,7 @@ html, body { margin: 0; width: ${w}px; height: ${h}px; overflow: hidden; backgro
 body { font-family: system-ui, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
 *, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent; }
 .vy-layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+${fontFaces}
 ${css}
 </style>
 </head>

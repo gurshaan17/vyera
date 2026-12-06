@@ -70,17 +70,26 @@ export function compositeGraph(o: GraphOptions): string {
   const f: string[] = [];
   const zero = "setpts=PTS-STARTPTS";
   const g = `[${o.graphics}:v]`;
-  let base: string;
+  // Layers, bottom up: colour canvas · the whole clip (the plate) · background pass · the
+  // subject cut out by its matte · front pass. With a matte the background pass sits between
+  // the room and the speaker; without one the clip covers the canvas and only the front pass
+  // goes over it.
+  const rate = o.fps ? `:r=${o.fps[0]}/${o.fps[1]}` : "";
+  f.push(`color=c=${o.background.replace("#", "0x")}:s=${w}x${h}${rate},format=rgba[canvas]`);
+  let base = "canvas";
+  let n = 0;
+  const over = (top: string) => {
+    const out = `l${n++}`;
+    f.push(`[${base}]${zero}[${out}b]`, `[${top}]${zero}[${out}t]`);
+    f.push(`[${out}b][${out}t]overlay=format=auto[${out}]`);
+    base = out;
+  };
   if (o.hasBg) {
     f.push(`${g}split=2[gbg][gfg]`);
-    f.push(`[gbg]crop=${w}:${h}:0:0,format=rgb24[bgpass]`);
+    f.push(`[gbg]crop=${w}:${h}:0:0,format=rgba[bgpass]`);
     f.push(`[gfg]crop=${w}:${h}:${w}:0,format=rgba[fgpass]`);
-    base = "bgpass";
   } else {
     f.push(`${g}format=rgba[fgpass]`);
-    const rate = o.fps ? `:r=${o.fps[0]}/${o.fps[1]}` : "";
-    f.push(`color=c=${o.background.replace("#", "0x")}:s=${w}x${h}${rate},format=rgb24[canvas]`);
-    base = "canvas";
   }
 
   if (o.subject) {
@@ -108,19 +117,20 @@ export function compositeGraph(o: GraphOptions): string {
     const sat =
       o.saturation !== undefined && o.saturation !== 1 ? `,eq=saturation=${o.saturation}` : "";
     f.push(`[${o.subject.input}:v]${place("camera")}${sat},format=rgba[subj]`);
-    let subject = "subj";
     if (o.subject.matte !== null) {
+      f.push("[subj]split=2[plate][subjm]");
       f.push(`[${o.subject.matte}:v]${place("mattecam")},format=gray[matte]`);
-      f.push("[subj][matte]alphamerge[cut]");
-      subject = "cut";
+      f.push("[subjm][matte]alphamerge[cut]");
+      over("plate");
+      if (o.hasBg) over("bgpass");
+      over("cut");
+    } else {
+      if (o.hasBg) over("bgpass");
+      over("subj");
     }
-    // Every stream starts at zero, so frames pair up by timestamp.
-    f.push(`[${base}]${zero}[b0]`, `[${subject}]${zero}[s0]`);
-    f.push("[b0][s0]overlay=format=auto[withsubj]");
-    base = "withsubj";
-  }
-  f.push(`[fgpass]${zero}[f0]`, `[${base}]${zero}[b1]`);
-  f.push("[b1][f0]overlay=format=auto[comp]", "[comp]format=rgb24[out]");
+  } else if (o.hasBg) over("bgpass");
+  over("fgpass");
+  f.push(`[${base}]format=rgb24[out]`);
   return f.join(";");
 }
 
