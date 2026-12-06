@@ -118,7 +118,12 @@ export async function launchBrowser(opts: { chrome?: Chrome } = {}): Promise<Ren
       const file = path.join(workDir, `${name}.html`);
       await writeFile(file, html);
       allow.file(file);
-      const page = await browser.newPage();
+      // Full Chrome puts extra pages in background tabs of one window and may stop drawing
+      // them, so a capture there can wait forever; each page gets a window of its own. The
+      // headless shell has no windows and draws every page.
+      const page = await browser.newPage(
+        chrome.kind === "headless-shell" ? {} : { type: "window" },
+      );
       await page.setViewport({ width: size[0], height: size[1], deviceScaleFactor: 1 });
       await page.setRequestInterception(true);
       page.on("request", (req) => {
