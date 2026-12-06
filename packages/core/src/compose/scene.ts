@@ -62,7 +62,14 @@ export interface Scene {
   /** Length of the edited timeline. */
   frames: number;
   /** The subject and voice: which source frames play, in order. */
-  source: { file: string; frames: number; size: [number, number]; keeps: KeepRange[] };
+  source: {
+    file: string;
+    frames: number;
+    size: [number, number];
+    /** The subject's matte, frame for frame with `file`; null when there is none. */
+    matte: string | null;
+    keeps: KeepRange[];
+  };
   themeRef: string;
   theme: Theme;
   words: SceneWord[];

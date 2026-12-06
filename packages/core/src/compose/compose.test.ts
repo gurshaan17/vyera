@@ -53,6 +53,7 @@ describe("compose", () => {
       file: "/m/mezzanine.mov",
       frames: 300,
       size: [1080, 1920],
+      matte: null,
       keeps: [{ from: 0, to: 300 }],
     });
     expect(s.words.map((w) => [w.text, w.from, w.to])).toEqual([

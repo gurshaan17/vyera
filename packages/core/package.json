@@ -25,6 +25,7 @@
   ],
   "dependencies": {
     "@vyera/schema": "workspace:*",
+    "onnxruntime-node": "^1.31.1",
     "puppeteer-core": "^26.0.0"
   }
 }

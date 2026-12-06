@@ -66,8 +66,6 @@ async function withRenderer<T>(
   });
   const renderer = await openSceneRenderer(composed.scene, {
     registry,
-    // The matte analyser is not wired in yet, so everything renders in front of the subject.
-    matte: null,
     ...(opts.chrome ? { chrome: opts.chrome } : {}),
     ...(opts.signal ? { signal: opts.signal } : {}),
   });

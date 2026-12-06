@@ -23,8 +23,6 @@ import type { FrameError, PageLayer } from "./page-runtime.js";
 
 export interface SceneRendererOptions {
   registry: SkillRegistry;
-  /** Matte clip for the subject; null renders every layer in front of it. */
-  matte?: string | null;
   chrome?: Chrome;
   signal?: AbortSignal;
 }
@@ -79,7 +77,8 @@ export async function openSceneRenderer(
   opts: SceneRendererOptions,
 ): Promise<SceneRenderer> {
   const { registry, signal } = opts;
-  const matte = opts.matte ?? null;
+  // Without a matte every layer renders in front of the subject.
+  const matte = scene.source.matte;
   const issues: SceneIssue[] = [];
   const seen = new Set<string>();
   const issue = (where: string, message: string) => {

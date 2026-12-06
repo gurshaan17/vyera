@@ -4,6 +4,7 @@
  */
 import type { AnalyserName, Fps, Sha256 } from "@vyera/schema";
 import type { AnalysisCache, CacheEntry } from "./cache.js";
+import { matteAnalyser } from "./matte.js";
 import { normaliseAnalyser } from "./normalise.js";
 import { probeAnalyser } from "./probe.js";
 import { silenceAnalyser } from "./silence.js";
@@ -12,9 +13,9 @@ import { wordsAnalyser } from "./words.js";
 
 export type Registry = ReadonlyMap<AnalyserName, Analyser>;
 
-/** The analysers this engine ships. `matte`, `beats` and `faces` join as they land. */
+/** The analysers this engine ships. `beats` and `faces` join as they land. */
 export const ANALYSERS: Registry = new Map<AnalyserName, Analyser>(
-  [probeAnalyser, normaliseAnalyser, silenceAnalyser, wordsAnalyser].map((a) => [
+  [probeAnalyser, normaliseAnalyser, silenceAnalyser, wordsAnalyser, matteAnalyser].map((a) => [
     a.name,
     a as Analyser,
   ]),
