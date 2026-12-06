@@ -4,8 +4,23 @@
  * Three layers (spec §6.2): analysis → edit → render. CLI and MCP are thin adapters over
  * this package; no business logic lives anywhere else.
  */
+
+export * from "./analysis/index.js";
 export { type CheckStatus, type DoctorCheck, type DoctorReport, doctor } from "./doctor/index.js";
 export * from "./project/index.js";
+export {
+  ExecError,
+  type ExecOptions,
+  type ExecResult,
+  exec,
+  findTool,
+  resetTools,
+  runTool,
+  type Tool,
+  type ToolName,
+  ToolNotFoundError,
+  vyeraHome,
+} from "./runtime/index.js";
 export {
   CutMap,
   type FrameSpan,
