@@ -14,11 +14,11 @@ server.registerTool(
   {
     title: "Vyera doctor",
     description:
-      "Check that this machine can run Vyera (Node, ffmpeg, ffprobe). Returns a JSON health report.",
+      "Check that this machine can run Vyera (Node, ffmpeg, ffprobe, whisper.cpp) and which installed skills can run, and why not. Returns a JSON health report.",
     inputSchema: {},
   },
   async () => ({
-    content: [{ type: "text", text: JSON.stringify(doctor()) }],
+    content: [{ type: "text", text: JSON.stringify(await doctor()) }],
   }),
 );
 

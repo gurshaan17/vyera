@@ -1,4 +1,11 @@
 import { findTool, type ToolName, ToolNotFoundError } from "../runtime/index.js";
+import { skillReadiness } from "../skills/readiness.js";
+import {
+  discoverSkills,
+  type SkillProblem,
+  type SkillRoot,
+  type SkillSource,
+} from "../skills/registry.js";
 import { ENGINE_VERSION, SCHEMA_VERSION } from "../version.js";
 
 export type CheckStatus = "ok" | "warn" | "fail";
@@ -10,6 +17,15 @@ export interface DoctorCheck {
   fix?: string;
 }
 
+export interface DoctorSkill {
+  name: string;
+  version: string;
+  source: SkillSource;
+  runnable: boolean;
+  missing: string[];
+  notes: string[];
+}
+
 export interface DoctorReport {
   engine: string;
   schema: string;
@@ -17,6 +33,9 @@ export interface DoctorReport {
   arch: string;
   ok: boolean;
   checks: DoctorCheck[];
+  skills: DoctorSkill[];
+  /** Skill folders that failed validation, with why. */
+  skillProblems: SkillProblem[];
 }
 
 const MIN_NODE_MAJOR = 20;
@@ -51,14 +70,34 @@ function checkTool(name: ToolName, required = true): DoctorCheck {
   }
 }
 
-/** Environment health report (spec §6.8). Every check is local; nothing touches the network. */
-export function doctor(): DoctorReport {
+/**
+ * Environment health report (spec §6.8): tools, and which installed skills can run here and
+ * why not. Every check is local; nothing touches the network.
+ */
+export async function doctor(opts: { skillRoots?: SkillRoot[] } = {}): Promise<DoctorReport> {
   const checks = [
     checkNode(),
     checkTool("ffmpeg"),
     checkTool("ffprobe"),
     checkTool("whisper", false),
   ];
+  const registry = await discoverSkills(opts.skillRoots);
+  const skills: DoctorSkill[] = [];
+  for (const s of registry.list()) {
+    const r = await skillReadiness(s);
+    skills.push({ name: s.manifest.name, version: s.manifest.version, source: s.source, ...r });
+  }
+  const blocked = skills.filter((s) => !s.runnable).length + registry.problems.length;
+  checks.push(
+    blocked === 0
+      ? { id: "skills", status: "ok", detail: `${skills.length} installed, all runnable` }
+      : {
+          id: "skills",
+          status: "warn",
+          detail: `${skills.length - skills.filter((s) => !s.runnable).length} of ${skills.length + registry.problems.length} runnable`,
+          fix: "See the skills section for what each one is missing.",
+        },
+  );
   return {
     engine: ENGINE_VERSION,
     schema: SCHEMA_VERSION,
@@ -66,5 +105,7 @@ export function doctor(): DoctorReport {
     arch: process.arch,
     ok: checks.every((c) => c.status !== "fail"),
     checks,
+    skills,
+    skillProblems: registry.problems,
   };
 }

@@ -27,10 +27,21 @@ function printDoctor(report: DoctorReport): void {
     console.log(`  ${ICON[check.status]} ${check.id.padEnd(8)} ${check.detail}`);
     if (check.fix) console.log(`    → ${check.fix}`);
   }
+  if (report.skills.length || report.skillProblems.length) console.log("\nSkills:");
+  for (const skill of report.skills) {
+    const mark = skill.runnable ? ICON.ok : ICON.warn;
+    console.log(`  ${mark} ${skill.name.padEnd(8)} ${skill.version} (${skill.source})`);
+    for (const m of skill.missing) console.log(`    → ${m}`);
+    for (const n of skill.notes) console.log(`    · ${n}`);
+  }
+  for (const p of report.skillProblems) {
+    console.log(`  ${ICON.fail} ${p.dir}`);
+    for (const i of p.issues) console.log(`    → ${i.file}: ${i.message}`);
+  }
   console.log(report.ok ? "\nAll required checks passed." : "\nSome required checks failed.");
 }
 
-function main(argv: string[]): number {
+async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -54,7 +65,7 @@ function main(argv: string[]): number {
 
   switch (command) {
     case "doctor": {
-      const report = doctor();
+      const report = await doctor();
       if (values.json) console.log(JSON.stringify(report, null, 2));
       else printDoctor(report);
       return report.ok ? 0 : 1;
@@ -65,4 +76,4 @@ function main(argv: string[]): number {
   }
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));

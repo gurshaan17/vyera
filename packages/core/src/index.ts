@@ -6,7 +6,13 @@
  */
 
 export * from "./analysis/index.js";
-export { type CheckStatus, type DoctorCheck, type DoctorReport, doctor } from "./doctor/index.js";
+export {
+  type CheckStatus,
+  type DoctorCheck,
+  type DoctorReport,
+  type DoctorSkill,
+  doctor,
+} from "./doctor/index.js";
 export * from "./project/index.js";
 export {
   ExecError,
@@ -32,6 +38,7 @@ export {
   modelPath,
   modelsDir,
 } from "./runtime/models.js";
+export * from "./skills/index.js";
 export {
   CutMap,
   type FrameSpan,
