@@ -67,7 +67,7 @@ export class ToolNotFoundError extends Error {
 const envVar = (tool: ToolName) => `VYERA_${tool.toUpperCase()}`;
 const exe = (name: string) => (process.platform === "win32" ? `${name}.exe` : name);
 
-function isExecutable(file: string): boolean {
+export function isExecutable(file: string): boolean {
   try {
     accessSync(file, process.platform === "win32" ? constants.F_OK : constants.X_OK);
     return true;
@@ -76,7 +76,7 @@ function isExecutable(file: string): boolean {
   }
 }
 
-function onPath(name: string): string | undefined {
+export function onPath(name: string): string | undefined {
   const exts =
     process.platform === "win32"
       ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";").map((e) => e.toLowerCase())
