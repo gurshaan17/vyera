@@ -87,3 +87,18 @@ export async function makeAudio(file: string, seconds = 2): Promise<string> {
 }
 
 export const media = (dir: string, name: string) => path.join(dir, name);
+
+/**
+ * Tone bursts with quiet noise between them: "speech" for the first `on` seconds of every
+ * second, for `seconds` seconds.
+ */
+export async function makeBursts(file: string, seconds = 3, on = 0.5): Promise<string> {
+  await ffmpeg([
+    "-f",
+    "lavfi",
+    "-i",
+    `aevalsrc='if(lt(mod(t\\,1)\\,${on})\\,0.5*sin(2*PI*440*t)\\,0.002*(random(0)-0.5))':s=48000:d=${seconds}`,
+    file,
+  ]);
+  return file;
+}

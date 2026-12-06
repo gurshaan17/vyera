@@ -108,6 +108,8 @@ export interface ExecOptions {
   /** Bytes to write to stdin. */
   input?: Buffer | string | undefined;
   signal?: AbortSignal | undefined;
+  /** Called with each chunk of stdout; when given, stdout is streamed and not collected. */
+  onStdout?: ((chunk: Buffer) => void) | undefined;
   /** Called with each chunk of stderr, e.g. to parse ffmpeg progress. */
   onStderr?: ((chunk: string) => void) | undefined;
 }
@@ -139,7 +141,10 @@ export function exec(
     const child = spawn(file, args, { stdio: ["pipe", "pipe", "pipe"], signal: opts.signal });
     const out: Buffer[] = [];
     let err = "";
-    child.stdout.on("data", (d: Buffer) => out.push(d));
+    child.stdout.on("data", (d: Buffer) => {
+      if (opts.onStdout) opts.onStdout(d);
+      else out.push(d);
+    });
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", (d: string) => {
       // Keep the tail only; ffmpeg can be chatty over long runs.

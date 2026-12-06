@@ -172,3 +172,12 @@ export const normaliseAnalyser: Analyser<NormaliseResult> = {
     };
   },
 };
+
+/**
+ * The file downstream analysers should read audio and frames from: the mezzanine when one was
+ * made, otherwise the source (which is then already aligned).
+ */
+export function normalisedMedia(ctx: AnalysisContext): string {
+  const n = ctx.input<NormaliseResult>("normalise");
+  return n.result.file ? path.join(n.dir, n.result.file) : ctx.source;
+}

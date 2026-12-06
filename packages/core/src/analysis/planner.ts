@@ -6,13 +6,14 @@ import type { AnalyserName, Fps, Sha256 } from "@vyera/schema";
 import type { AnalysisCache, CacheEntry } from "./cache.js";
 import { normaliseAnalyser } from "./normalise.js";
 import { probeAnalyser } from "./probe.js";
+import { silenceAnalyser } from "./silence.js";
 import type { Analyser, AnalysisContext } from "./types.js";
 
 export type Registry = ReadonlyMap<AnalyserName, Analyser>;
 
 /** The analysers this engine ships. `words`, `silence`, `matte` and the rest join as they land. */
 export const ANALYSERS: Registry = new Map<AnalyserName, Analyser>(
-  [probeAnalyser, normaliseAnalyser].map((a) => [a.name, a as Analyser]),
+  [probeAnalyser, normaliseAnalyser, silenceAnalyser].map((a) => [a.name, a as Analyser]),
 );
 
 export class PlanError extends Error {
