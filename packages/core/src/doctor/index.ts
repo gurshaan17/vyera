@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { findTool, type ToolName, ToolNotFoundError } from "../runtime/index.js";
 import { ENGINE_VERSION, SCHEMA_VERSION } from "../version.js";
 
 export type CheckStatus = "ok" | "warn" | "fail";
@@ -33,23 +33,24 @@ function checkNode(): DoctorCheck {
       };
 }
 
-function checkBinary(id: string, command: string): DoctorCheck {
-  const result = spawnSync(command, ["-version"], { encoding: "utf8" });
-  if (result.error || result.status !== 0) {
+function checkTool(name: ToolName): DoctorCheck {
+  try {
+    const tool = findTool(name);
+    return { id: name, status: "ok", detail: `${tool.version} (${tool.path})` };
+  } catch (e) {
+    if (!(e instanceof ToolNotFoundError)) throw e;
     return {
-      id,
+      id: name,
       status: "fail",
-      detail: `${command} not found on PATH`,
-      fix: `Install ${command} (Vyera will download a static build in a later release).`,
+      detail: `${name} not found`,
+      fix: `Install ffmpeg, or set VYERA_${name.toUpperCase()} to its path.`,
     };
   }
-  const firstLine = result.stdout.split("\n")[0]?.trim() ?? command;
-  return { id, status: "ok", detail: firstLine };
 }
 
 /** Environment health report (spec §6.8). Every check is local; nothing touches the network. */
 export function doctor(): DoctorReport {
-  const checks = [checkNode(), checkBinary("ffmpeg", "ffmpeg"), checkBinary("ffprobe", "ffprobe")];
+  const checks = [checkNode(), checkTool("ffmpeg"), checkTool("ffprobe")];
   return {
     engine: ENGINE_VERSION,
     schema: SCHEMA_VERSION,
