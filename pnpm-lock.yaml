@@ -38,6 +38,9 @@ importers:
       '@vyera/schema':
         specifier: workspace:*
         version: link:../schema
+      onnxruntime-node:
+        specifier: ^1.31.1
+        version: 1.31.1
       puppeteer-core:
         specifier: ^26.0.0
         version: 26.0.0

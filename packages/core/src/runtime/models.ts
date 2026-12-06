@@ -33,6 +33,16 @@ export const MODELS = {
     license: "MIT",
     homepage: "https://github.com/ggml-org/whisper.cpp",
   },
+  /** Robust Video Matting, MobileNetV3, fp32. GPL-3.0: downloaded on demand, never bundled. */
+  "rvm-mobilenetv3": {
+    id: "rvm-mobilenetv3",
+    file: "rvm_mobilenetv3_fp32.onnx",
+    url: "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx",
+    sha256: "88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828",
+    size: 14_975_696,
+    license: "GPL-3.0",
+    homepage: "https://github.com/PeterL1n/RobustVideoMatting",
+  },
 } as const satisfies Record<string, ModelSpec>;
 
 export type ModelId = keyof typeof MODELS;

@@ -8,7 +8,8 @@ import { createProject, loadProject } from "../project/folder.js";
 import { updateProject } from "../project/revisions.js";
 import { hasChrome } from "../runtime/chrome.js";
 import { discoverSkills, type SkillRegistry } from "../skills/registry.js";
-import { hasFfmpeg, imageSize, makeClip, pixelAt } from "../testing/media.js";
+import { analysersWithBrightnessMatte } from "../testing/matte.js";
+import { hasFfmpeg, imageSize, makeClip, makeLavfi, pixelAt } from "../testing/media.js";
 import { renderContactSheet, renderStills, spreadFrames, timecode } from "./stills.js";
 
 describe("stills helpers", () => {
@@ -122,5 +123,56 @@ describe.runIf(hasFfmpeg() && hasChrome())("stills and contact sheets", { timeou
     const r = await renderContactSheet(dir, { cache, registry, frames: [40, 10] });
     expect(r.frames.map((f) => f.frame)).toEqual([10, 40]);
     expect(await imageSize(r.file)).toEqual([2 * 320 + 3 * 16, 44 + 569 + 58 + 2 * 16]);
+  });
+
+  it("puts layers behind the subject once the matte is analysed", async () => {
+    // White subject on the left half of a black frame; the stand-in model mattes by brightness.
+    const clip = await makeLavfi(
+      path.join(tmp, "subject.mp4"),
+      "color=c=black:s=216x384,drawbox=x=0:y=0:w=108:h=384:color=white:t=fill",
+    );
+    const { dir: d } = await createProject({
+      clip,
+      look: { skill: { name: "demo", version: "0.1.0" }, theme: "demo/plain" },
+      output: { size: [216, 384] },
+    });
+    await updateProject(
+      d,
+      [
+        { op: "replace", path: "/decisions/captions/enabled", value: false },
+        {
+          op: "add",
+          path: "/layers/-",
+          value: {
+            id: "wall",
+            type: "shape",
+            shape: "rect",
+            behindSubject: true,
+            props: { fill: "#0000FF" },
+          },
+        },
+      ],
+      "Put a wall behind the speaker",
+    );
+    const registryOpts = { cache, registry };
+
+    // Before the matte: the layer is drawn in front, and that is reported.
+    await analyseProject(d, ["normalise"], { cache });
+    const before = await renderStills(d, [10], registryOpts);
+    expect(before.issues.map((i) => i.message).join("\n")).toContain("need the matte analysis");
+    const [b1, b2, b3] = await pixelAt(before.stills[0]?.file ?? "", 50, 200);
+    expect(b3 > 200 && b1 + b2 < 40).toBe(true);
+
+    await analyseProject(d, ["normalise", "matte"], {
+      cache,
+      registry: analysersWithBrightnessMatte(),
+    });
+    const after = await renderStills(d, [10], registryOpts);
+    expect(after.issues).toEqual([]);
+    const file = after.stills[0]?.file ?? "";
+    const [l1, l2, l3] = await pixelAt(file, 50, 200);
+    expect(Math.min(l1, l2, l3)).toBeGreaterThan(230);
+    const [r1, r2, r3] = await pixelAt(file, 170, 200);
+    expect(r3 > 200 && r1 + r2 < 40).toBe(true);
   });
 });

@@ -42,7 +42,13 @@ describe.runIf(hasFfmpeg() && hasChrome())("openSceneRenderer", { timeout: 60_00
     fps: [30, 1],
     size,
     frames: 30,
-    source: { file: subject, frames: 30, size: [216, 384], keeps: [{ from: 0, to: 30 }] },
+    source: {
+      file: subject,
+      frames: 30,
+      size: [216, 384],
+      matte: null,
+      keeps: [{ from: 0, to: 30 }],
+    },
     themeRef: "demo/plain",
     theme: { palette: { accent: "#00FF00", background: "#000000" } },
     words: [],
@@ -117,7 +123,8 @@ describe.runIf(hasFfmpeg() && hasChrome())("openSceneRenderer", { timeout: 60_00
   afterAll(() => rm(tmp, { recursive: true, force: true }));
 
   const render = async (s: Scene, frames: number[], opts: { matte?: string } = {}) => {
-    const r = await openSceneRenderer(s, { registry, matte: opts.matte ?? null });
+    const withMatte = { ...s, source: { ...s.source, matte: opts.matte ?? null } };
+    const r = await openSceneRenderer(withMatte, { registry });
     try {
       const files: string[] = [];
       for (const f of frames) {
@@ -261,7 +268,13 @@ describe.runIf(hasFfmpeg() && hasChrome())("openSceneRenderer", { timeout: 60_00
     const rightHalf = { ...leftHalf, x: 540 };
     const at = (camera: Scene["camera"]) =>
       scene([layer({ id: "red", template: "vyera/shape", props: rightHalf })], {
-        source: { file: band, frames: 30, size: [216, 384], keeps: [{ from: 0, to: 30 }] },
+        source: {
+          file: band,
+          frames: 30,
+          size: [216, 384],
+          matte: null,
+          keeps: [{ from: 0, to: 30 }],
+        },
         camera,
       });
     const still = (await render(at([]), [0])).files[0] ?? "";

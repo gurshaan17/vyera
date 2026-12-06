@@ -5,6 +5,7 @@
 import path from "node:path";
 import type { AnalyserName } from "@vyera/schema";
 import { AnalysisCache, type CacheEntry } from "../analysis/cache.js";
+import type { MatteResult } from "../analysis/matte.js";
 import type { NormaliseResult } from "../analysis/normalise.js";
 import { readAnalysisLock } from "../analysis/project.js";
 import type { WordsResult } from "../analysis/words.js";
@@ -56,6 +57,7 @@ export async function composeProject(
   };
   const normalise = (await entry<NormaliseResult>("normalise")) as CacheEntry<NormaliseResult>;
   const words = await entry<WordsResult>("words");
+  const matte = await entry<MatteResult>("matte");
 
   const registry = opts.registry ?? (await discoverSkills());
   const theme = resolveLook(project.look, registry);
@@ -68,6 +70,7 @@ export async function composeProject(
       : sourcePath(loaded),
     sourceFrames: normalise.result.frames,
     sourceSize: normalise.result.size,
+    matte: matte?.result.file ? path.join(matte.dir, matte.result.file) : null,
     words: words?.result.words ?? null,
     projectDir: loaded.dir,
   });
