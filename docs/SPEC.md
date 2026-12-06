@@ -600,7 +600,7 @@ Website rules:
 
 1. Monorepo per §16; README with the §5.2 quick start. ✅ (scaffold)
 2. Milestone 0 first; record results against the §14 targets in `docs/spikes/` and update §16.
-   ✅ (recorded on an Apple M2; M1 Air and 4-core Windows runs still to do)
+   ✅ (recorded on an Apple M2; M1 Air and 4-core Windows runs deferred until before release)
 3. Write `packages/schema` before engine modules; it is the contract.
    ✅ (schema 0.2: project, revisions, analysis lock, skill manifest, theme; JSON Schema in
    `packages/schema/json/`)

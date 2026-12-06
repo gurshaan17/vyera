@@ -18,7 +18,6 @@ Each report says where that matters.
 
 ## Still open before Milestone 1 ships
 
-- Re-run render and matting on an M1 Air and a 4-core x64 Windows laptop.
 - Get a legal opinion on downloading RVM (GPL-3.0) on demand, and pick a permissively licensed
   fallback matting model.
 - Re-check transcription on real recordings with hand-labelled word boundaries.
@@ -42,3 +41,9 @@ pnpm test                                 # includes the cut + re-time property 
 ```
 
 Every spike needs ffmpeg on PATH. Outputs go to `spikes/.out/` (gitignored).
+
+## Deferred
+
+- **Reference-hardware runs** (render and matting on an M1 Air and a 4-core x64 Windows
+  laptop). Deferred on 2026-12-06. The M2 results leave about 2× headroom on the render target
+  and 3× on matting, so M1 work proceeds on them. Re-run before the first public release.
