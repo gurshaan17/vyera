@@ -22,6 +22,17 @@ export {
   vyeraHome,
 } from "./runtime/index.js";
 export {
+  type EnsureModelOptions,
+  ensureModel,
+  hasModel,
+  MODELS,
+  ModelError,
+  type ModelId,
+  type ModelSpec,
+  modelPath,
+  modelsDir,
+} from "./runtime/models.js";
+export {
   CutMap,
   type FrameSpan,
   frameToMs,
