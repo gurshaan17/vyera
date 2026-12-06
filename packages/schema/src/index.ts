@@ -78,4 +78,13 @@ export {
   Revision,
   revisionFileName,
 } from "./revision.js";
+export {
+  AssetLicense,
+  EngineRange,
+  Motion,
+  SkillManifest,
+  SoundAsset,
+  Theme,
+  TypeStyle,
+} from "./skill.js";
 export { Cuts, Fps, Frame, KeepRange, Timebase, Word } from "./timebase.js";
