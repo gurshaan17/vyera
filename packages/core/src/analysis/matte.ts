@@ -192,8 +192,25 @@ function matteEncoder(out: string, w: number, h: number, fps: Fps, signal?: Abor
   const closed = new Promise<number | null>((resolve) => child.on("close", resolve));
   return {
     async write(frame: Uint8Array) {
+      signal?.throwIfAborted();
+      if (child.exitCode !== null || child.stdin.destroyed) {
+        throw new MatteError(`writing the matte failed: ${stderr.trim() || "the encoder stopped"}`);
+      }
       if (!child.stdin.write(frame)) {
-        await new Promise<void>((resolve) => child.stdin.once("drain", () => resolve()));
+        // A pipe to a process that died (cancelled, or failed) never drains: stop waiting when
+        // it closes too.
+        await new Promise<void>((resolve) => {
+          const done = () => {
+            child.stdin.off("drain", done);
+            child.stdin.off("close", done);
+            child.off("close", done);
+            resolve();
+          };
+          child.stdin.once("drain", done);
+          child.stdin.once("close", done);
+          child.once("close", done);
+        });
+        signal?.throwIfAborted();
       }
     },
     async end() {
@@ -241,6 +258,7 @@ export function createMatteAnalyser(
       let n = 0;
       try {
         for await (const rgb of decodeFrames(normalisedMedia(ctx), w, h, ctx.signal)) {
+          ctx.signal?.throwIfAborted();
           if (n >= norm.frames) break;
           const alpha = await matter.infer(rgb, w, h);
           let sum = 0;

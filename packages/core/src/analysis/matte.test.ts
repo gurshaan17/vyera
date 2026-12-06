@@ -51,7 +51,7 @@ describe.runIf(hasFfmpeg())("matte analyser", { timeout: 60_000 }, () => {
     tmp = await mkdtemp(path.join(os.tmpdir(), "vyera-matte-"));
     cache = new AnalysisCache(path.join(tmp, "cache"));
   });
-  afterAll(() => rm(tmp, { recursive: true, force: true }));
+  afterAll(() => rm(tmp, { recursive: true, force: true, maxRetries: 5 }));
 
   const registryWith = (matte: Analyser) =>
     new Map<AnalyserName, Analyser>(
